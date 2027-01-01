@@ -1,6 +1,12 @@
 import { useState } from "react";
 
-const LISTS = { symptoms: "Symptoms", denied_symptoms: "Symptoms denied" };
+const LISTS = {
+  symptoms: "Symptoms",
+  uncertain_symptoms: "Not certain",
+  denied_symptoms: "Symptoms denied",
+  past_symptoms: "In the past",
+  family_history: "Family history",
+};
 const STATUSES = {
   plan: "Prescribed",
   current: "Already takes",
@@ -148,7 +154,7 @@ export default function RecordForm({ result, onSave }) {
       {Object.entries(LISTS).map(([field, label]) => (
         <label key={field} className="wide">
           {label}
-          <input name={field} defaultValue={insights[field].join(", ")} />
+          <input name={field} defaultValue={(insights[field] ?? []).join(", ")} />
         </label>
       ))}
       <h3 className="wide">Medicines</h3>

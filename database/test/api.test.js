@@ -23,12 +23,14 @@ const post = (body) =>
 
 test("saves, lists and deletes a record", async () => {
   const record = { name: "John Smith", age: 45, gender: "male", symptoms: ["fever", "cough"],
+    past_symptoms: ["jaundice"], uncertain_symptoms: ["asthma"], family_history: ["mother: diabetes"],
     medications: [{ name: "amoxicillin", dose: 500, unit: "mg", frequency: "twice daily", status: "plan" }],
     checks: [{ code: "allergy_class_conflict", severity: "high", message: "m", evidence: "e", answer: "Kept" }] };
   const saved = await (await post(JSON.stringify(record))).json();
   const list = await (await fetch(base)).json();
   assert.equal(list[0]._id, saved._id);
   assert.deepEqual(list[0].symptoms, ["fever", "cough"]);
+  assert.deepEqual([list[0].past_symptoms, list[0].uncertain_symptoms, list[0].family_history], [["jaundice"], ["asthma"], ["mother: diabetes"]]);
   assert.equal(list[0].medications[0].dose, 500);
   assert.equal(list[0].checks[0].answer, "Kept");
   assert.equal((await fetch(`${base}/${saved._id}`, { method: "DELETE" })).status, 204);

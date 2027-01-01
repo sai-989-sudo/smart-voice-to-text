@@ -46,7 +46,7 @@ TALKED = re.compile(r"\b(?:talk\w*|discuss\w*|consider\w*|think\w*|thought|ask\w
 EXCEPT = re.compile(r"\b(?:except(?:\s+for)?|apart\s+from|other\s+than)\b[^,.;]*$", re.I)
 UNSURE = re.compile(r"\b(?:if|unless|could|might|may|would)\b", re.I)
 MODAL = re.compile(r"\b(?:could|might|may|would)(?:\s+\w+)?\s*$", re.I)
-FAMILY = re.compile(r"\b(?:mother|father|mum(?:my)?|mom(?:my)?|dad(?:dy)?|papa|nephew|niece|partner|brother|sister|son|daughter|wife|husband|uncle|aunt|grand\w+|parents?|cousin|family)\b", re.I)
+FAMILY = re.compile(r"\b(?:mother|father|mum(?:my)?|mom(?:my)?|dad(?:dy)?|papa|nephew|niece|partner|brother|sister|son|daughter|wife|husband|uncle|aunt|grand\w+|parents?|cousin|family(?!\s+(?:doctor|physician|gp|practice)\b))\b", re.I)
 PATIENT = re.compile(r"\b(?:he|she|patient|him|i|child|baby|infant|boy|girl|toddler)\b"
                      r"|^\s*(?:says|said|reports|reported|states|mentions|mentioned|tells|told|confirms)\b", re.I)
 LONG_AGO = re.compile(r"^(?:\s*(?:[\d.]+|mg|mcg|milligrams?|tablets?))*\s*"

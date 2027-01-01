@@ -12,7 +12,7 @@ const result = {
     { code: "retracted", severity: "low", message: "prednisone was taken back.", evidence: "prednisone" },
   ],
   insights: {
-    name: "John Smith", age: 45, gender: "male", symptoms: ["fever"], denied_symptoms: [],
+    name: "John Smith", age: 45, gender: "male", symptoms: ["fever"], denied_symptoms: [], past_symptoms: ["jaundice"], uncertain_symptoms: ["asthma"], family_history: ["mother: diabetes"],
     medications: [medicine("penicillin", "allergy"), medicine("amoxicillin", "plan", 500)],
   },
 };
@@ -56,6 +56,9 @@ test("a record is saved only after every risky item is answered", async () => {
     ["penicillin", "allergy", null], ["amoxicillin", "plan", 500], ["metformin", "current", null],
   ]);
   expect(saved[0].checks.map((c) => c.answer)).toEqual(["Correct, kept", "Added metformin", undefined]);
+  expect(saved[0]).toMatchObject({
+    symptoms: ["fever", "cough"], past_symptoms: ["jaundice"], uncertain_symptoms: ["asthma"], family_history: ["mother: diabetes"],
+  });
 });
 
 test("a medicine the person typed is checked before saving", async () => {

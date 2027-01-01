@@ -5,6 +5,8 @@ words that patients and doctors say aloud. These lists back it up. Each symptom
 maps the ways people say it to one standard name.
 """
 
+import re
+
 SYMPTOMS = {
     "fever": ["fever", "fevers", "feverish", "high temperature"],
     "chills": ["chills", "shivering"],
@@ -46,6 +48,20 @@ SYMPTOMS = {
     "asthma": ["asthma", "asthmatic"],
     "pneumonia": ["pneumonia"],
 }
+
+# Everyday words that the ontologies behind conditions.txt do not have
+EVERYDAY = """piles|dengue|cramps|snoring|ulcer|ulcers|sprain|fracture|burns|thyroid problem|heart problem|kidney problem|sugar problem
+|hypertensive|epileptic|fits|seizures|giddiness|gas trouble|hair fall|white discharge|heavy periods|irregular periods|missed periods
+|anaemic|anemic|sweating|bed sores|burning sensation|sleeplessness|watery eyes|watering eyes|sore eyes|blood in urine|blood in stool|blood in the urine|blood in the stool""".replace("\n", "").split("|")
+_BODY = ("head|ear|eye|face|jaw|tooth|teeth|gum|mouth|tongue|throat|neck|shoulder|arm|elbow|wrist|hand|finger|thumb|chest|rib|breast|back|stomach|tummy|belly"
+         "|abdominal|pelvic|flank|groin|hip|thigh|leg|knee|calf|shin|ankle|foot|feet|heel|toe|joint|muscle|bone|nerve|skin|period|menstrual|testicular|body")
+ONLY_BODY = re.compile(rf"(?:(?:left|right|both|upper|lower|the|his|her)\s+)*(?:{_BODY})s?", re.I)
+# "ear pain", "swollen ankles", "pain in the left shoulder"
+BODY_COMPLAINT = (rf"\b(?:lower\s+|upper\s+)?(?:{_BODY})s?\s*(?:pains?|aches?|swelling|stiffness|cramps?|numbness|itching|infection|injury|bleeding)\b"
+                  rf"|\b(?:swollen|painful|stiff|itchy|numb|bleeding)\s+(?:{_BODY})s?\b"
+                  rf"|\b(?:pain|swelling|numbness|stiffness|itching|burning|tingling|weakness)\s+(?:in|on|of|around)\s+(?:the\s+|his\s+|her\s+|my\s+|both\s+)?"
+                  rf"(?:left\s+|right\s+|lower\s+|upper\s+|both\s+)*(?:{_BODY})s?\b"
+                  r"|(?<!feels )(?<!feeling )(?<!is )(?<!with )\bcold\b(?!\s+(?:hands?|feet|foot|water|weather|drinks?|food|air|sweats?|sores?|climate|extremit\w+|pack|compress\w*))")
 
 MEDICINES = """
 acetaminophen albuterol allopurinol alprazolam amitriptyline amlodipine amoxicillin aspirin atenolol

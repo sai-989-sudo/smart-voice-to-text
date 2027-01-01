@@ -8,6 +8,7 @@
 | [Indian Medicine Dataset](https://github.com/junioralive/Indian-Medicine-Dataset) | About 250,000 Indian medicine products | MIT | the word list built from it |
 | [Eka medical speech](https://huggingface.co/datasets/ekacare/eka-medical-asr-evaluation-dataset) | Medical sentences and medicine names in English, read by doctors and students in India | MIT | no, download |
 | [BC5CDR](https://huggingface.co/datasets/bigbio/bc5cdr) | 1,500 medical abstracts with diseases and chemicals labelled by experts | Public domain, according to this copy | no, download |
+| [Symptom Ontology](https://github.com/DiseaseOntology/SymptomOntology) and [Human Disease Ontology](https://github.com/DiseaseOntology/HumanDiseaseOntology) | Names of symptoms and diseases | CC0 | the list built from them, `backend/conditions.txt` |
 | [Parakeet TDT 0.6b v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) | NVIDIA's pretrained speech model | CC BY 4.0 | no, downloaded on first start |
 | [ACI-Bench](https://github.com/wyim/aci-bench) | 207 doctor and patient conversations with notes | CC BY 4.0, cite the paper | no, download |
 | [PriMock57](https://github.com/babylonhealth/primock57) | 57 acted consultations: recordings, transcripts and notes | CC BY 4.0, cite the paper | no, download |
@@ -20,6 +21,7 @@ cd backend
 ./evaluation/get_data.sh
 ./evaluation/get_data.sh --audio
 ./evaluation/get_data.sh --speech   # Eka and BC5CDR, about 260 MB
+./evaluation/get_data.sh --terms    # the two ontologies, 8 MB
 ```
 
 They go into `backend/data`, which Git ignores.
