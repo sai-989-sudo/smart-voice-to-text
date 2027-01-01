@@ -81,8 +81,8 @@ finished (`python evaluation/fresh_milestone_2.py`):
 | Wrongly recorded as present | 50 | 12 |
 | Name, age, gender | 32, 30 and 48 of 48 | 40, 47 and 47 of 48 |
 
-Six present symptoms were filed under a relative, because "on the left side" was read as a side of the family. After
-fixing that and some name patterns, 26 of 48 are right and 9 are wrongly present. The test is no longer new, so the
+Six present symptoms were filed under a relative. In four, "on the left side" or "on the right side" was read as a side of
+the family. After fixing five of the six and some name patterns, 26 of 48 are right and 9 are wrongly present. The test is no longer new, so the
 first result is the one to trust. Most other mistakes are a missing word or a lost detail, such as "swelling" for "ankle
 swelling", which this test counts as both a miss and a wrong entry.
 
