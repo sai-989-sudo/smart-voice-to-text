@@ -20,25 +20,6 @@ from vocabulary import BODY_COMPLAINT, EVERYDAY, ONLY_BODY, SYMPTOMS
 
 ner_model = spacy.load(Path(__file__).parent / "ner" / "model")
 
-_WORD = r"[A-Z][a-z]*[A-Z'’-]?[A-Za-z'’-]*[a-z]"  # Sharma, D'Souza, McDonald
-_NAME = rf"((?:[A-Z]\.?\s+){{0,2}}{_WORD}(?:\s+(?:[A-Z]\.?\s+)?{_WORD}){{0,2}})"
-_TITLE = r"(?i:mr\.?|mrs\.?|ms\.?|miss|master|madam|smt\.?|shri|kumari|baby)"
-_NAME_PATTERNS = [
-    rf"\b(?i:patient(?:'s)? name is|patient(?:'s)? name:?|name is|name:|patient is|patient named|patient called|child named|named)\s+(?:{_TITLE}\s+)?{_NAME}",
-    rf"\b(?i:patient|{_TITLE})\s+{_NAME}",
-    rf"\b(?i:this is|i am|i'm|i have|we have|seeing|saw|seen|reviewed|reviewing|examined)\s+(?:{_TITLE}\s+)?{_NAME}",
-    rf"\b(?i:by the name of|name of|follow[- ]up (?:for|of)|next is)\s+(?:{_TITLE}\s+)?{_NAME}",
-    rf"(?:^|[.?!]\s+){_NAME}(?=\s+(?:is|has|came|comes|presents|presented|complains|reports)\b)",
-    rf"(?:^|[.?!]\s+)({_WORD}\s+{_WORD}(?:\s+{_WORD})?)(?=,)",
-]
-_NOT_NAMES = set("""He She They The This That These There Patient Patients Doctor Dr Today It Is I We You My Our His Her Their Your A An And But Or No Not Any
-Denies Denied Known Complains Complaining Presents Presenting Presented Came Comes Has Had Have Having On In At For From With Since Now Also Both All Some
-Mother Father Brother Sister Wife Husband Son Daughter Uncle Aunt Grandmother Grandfather Family Mum Mom Dad Child Baby Male Female Man Woman Boy Girl Lady
-Gentleman Madam Smt Shri Kumari Mr Mrs Ms Miss Master Age Aged Name Case Next Please Take Start Stop Continue Give Prescribed Advised Review Follow Yesterday Last Yes Okay Ok So
-Presently Currently Recently Initially Occasionally Clinically Otherwise Generally Earlier Later Then If When Who Haemoglobin Hemoglobin Creatinine Cholesterol Platelets Glucose Oxygen Saturation Pressure Urine Height Heart Blood Pulse Temperature Sugar Weight Examination Pain Chest Throat Skin Left Right Old New Patient's Good Morning Hello Hi Thank Thanks
-Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July August September October November December
-One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve Twenty Thirty Forty Fifty Sixty Seventy Eighty Ninety""".split())
-_MONTH_NAMES = {"April", "May", "June", "August"}
 _UNITS = {w: i for i, w in enumerate(
     "zero one two three four five six seven eight nine ten eleven twelve thirteen "
     "fourteen fifteen sixteen seventeen eighteen nineteen".split())}
@@ -47,6 +28,27 @@ _TENS = {w: (i + 2) * 10 for i, w in enumerate(
 _NUMBER = r"\d{1,3}|(?:%s)(?:[\s-](?:%s))?|(?:%s)" % (
     "|".join(_TENS), "|".join(list(_UNITS)[1:10]), "|".join(_UNITS))
 
+_WORD = r"[A-Z][a-z]*[A-Z'’-]?[A-Za-z'’-]*[a-z]"  # Sharma, D'Souza, McDonald
+_NAME = rf"((?:[A-Z]\.?\s+){{0,2}}{_WORD}(?:\s+(?:[A-Z]\.?\s+)?{_WORD}){{0,2}})"
+_TITLE = r"(?i:mr\.?|mrs\.?|ms\.?|miss|master|madam|smt\.?|shri|kumari|baby)"
+_NAME_PATTERNS = [
+    rf"\b(?i:patient(?:'s)? name is|patient(?:'s)? name:?|name is|name:|patient is|patient named|patient called|child named|named)\s+(?:{_TITLE}\s+)?{_NAME}",
+    rf"\b(?i:patient,?|{_TITLE})\s+{_NAME}",
+    rf"\b(?i:my|our)\s+(?:\w+\s+)?(?:son|daughter|child|baby)\s+{_NAME}",
+    rf"\b(?i:child|boy|girl|man|woman|lady|gentleman)\s+of\s+(?i:{_NUMBER}),\s+{_NAME}",
+    rf"\b(?i:this is|i am|i'm|i have|we have|seeing|saw|seen|reviewed|reviewing|examined)\s+(?:{_TITLE}\s+)?{_NAME}",
+    rf"\b(?i:by the name of|name of|name|follow[- ]up (?:for|of)|next is)\s+(?:{_TITLE}\s+)?{_NAME}",
+    rf"(?:^|[.?!]\s+){_NAME}(?=\s+(?:is|has|came|comes|presents|presented|complains|reports)\b)",
+    rf"(?:^|[.?!]\s+)({_WORD}\s+{_WORD}(?:\s+{_WORD})?)(?=,)",
+]
+_NOT_NAMES = set("""He She They The This That These There Patient Patients Doctor Dr Today It Is I We You My Our His Her Their Your A An And But Or No Not Any
+Denies Denied Known Complains Complaining Presents Presenting Presented Came Comes Has Had Have Having On In At For From With Since Now Also Both All Some
+Mother Father Brother Sister Wife Husband Son Daughter Uncle Aunt Grandmother Grandfather Family Mum Mom Dad Child Baby Male Female Man Woman Boy Girl Lady
+Gentleman Madam Smt Shri Kumari Mr Mrs Ms Miss Master Age Aged Name Case Next Please Take Start Stop Continue Give Prescribed Advised Review Follow Yesterday Last Yes Okay Ok So
+Presently Currently Recently Initially Occasionally Clinically Otherwise Generally Earlier Later Seeing Saw Seen Reviewing Reviewed Examined Then If When Who Haemoglobin Hemoglobin Creatinine Cholesterol Platelets Glucose Oxygen Saturation Pressure Urine Height Heart Blood Pulse Temperature Sugar Weight Examination Pain Chest Throat Skin Left Right Old New Patient's Good Morning Hello Hi Thank Thanks
+Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July August September October November December
+One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve Twenty Thirty Forty Fifty Sixty Seventy Eighty Ninety""".split())
+_MONTH_NAMES = {"April", "May", "June", "August"}
 def preprocess_text(text):
     text = re.sub(r"\b(start|stop|take|takes|give|continue|prescribe)-(?=[a-z])", r"\1 ", text, flags=re.I)  # "Start-naproxen"
     return re.sub(r"\s+", " ", text).strip()
@@ -72,7 +74,7 @@ def extract_name(text):
     """A name next to an age is the surest. Doctors and relatives are not the patient."""
     with_age = [
         rf"\b{_NAME},?\s+(?:is\s+)?(?:an?\s+)?(?:aged?\s+(?:about\s+)?\w|(?:{_NUMBER})\b(?=[\s-]*(?:years?|yrs?|male|female|man|woman|boy|girl|[,.]|$)))",
-        rf"\b(?:{_NUMBER})[\s-]*(?:years?|yrs?)[\s-]*(?:old\s+)?(?:[a-z]+,?\s+){{0,3}}(?:{_TITLE}\s+)?{_NAME}",
+        rf"\b(?i:{_NUMBER})[\s-]*(?:years?|yrs?)[\s-]*(?:old\s+)?(?:[a-z]+,?\s+){{0,3}}(?:{_TITLE}\s+)?{_NAME}",
     ]
     for pattern in _NAME_PATTERNS[:1] + with_age + _NAME_PATTERNS[1:]:
         for match in re.finditer(pattern, text):

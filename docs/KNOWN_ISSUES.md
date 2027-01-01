@@ -1,8 +1,8 @@
 # What it gets wrong today
 
-Found on 30 December 2026 by trying realistic sentences. Run them any time with
-`cd backend && ../.venv/bin/python evaluation/hard_cases.py`. **9 of 17 pass**, and 1 did before milestone 1. The
-sentences were chosen because they are difficult, so this is a to-do list and not a measure of overall accuracy.
+Found by trying realistic sentences. `cd backend && ../.venv/bin/python evaluation/hard_cases.py` runs 17 difficult ones.
+**All 17 pass** since milestone 2. They were used while building, so that is not a measure of accuracy. The fair tests in
+README.md are.
 
 ## Medicines
 
@@ -19,21 +19,21 @@ All eight difficult medicine sentences pass since milestone 1. Still wrong:
 The first one comes from the fair test. The rules
 follow fixed wording, so an unusual way of saying something can still be recorded wrongly without a question.
 
-## Symptoms (milestone 2)
+## Symptoms and the person
 
 | Someone says | The app does | It should |
 |---|---|---|
-| Her mother has diabetes | Patient has diabetes | Family history |
-| Had a fever last week, gone now | Fever is present | Past |
-| Any chest pain? No. | Chest pain is present | Denied |
-| If the fever comes back | Fever is present | Not recorded as present |
-| No improvement in his cough | Cough is denied | Cough is present |
-| Not sure if she has asthma | Asthma is present | Uncertain |
+| Her father is 78 and has had memory loss (the daughter speaks, he is the patient) | Father's memory loss, no name | The patient's |
+| Do you have asthma? No, but my brother does | Denied only | Also the brother's |
+| Her mother has diabetes. She also has asthma | Patient has asthma | Ask who "she" is |
+| Ankle swelling | "Swelling" | Keep the place |
+| Pain behind the eyes | "Pain" | Keep the place |
+| No family history of diabetes | Nothing recorded | Say that it was asked |
 
-## Person (milestone 2)
-
-- "Dr. Rao's nephew, Arjun, 12 years old": name and gender are missed.
-- "Mary Thomas, 48 years" and "John is 45": age is missed.
+- A condition mentioned only as a possibility ("come back if there is fever") is left out without a note. The transcript
+  still shows it.
+- The rules follow fixed wording, so an unusual sentence can still put a symptom in the wrong list without a question.
+- Everyday wordings that are in no list are missed, such as "light bothers her eyes".
 
 ## Speech (milestones 3 and 4)
 

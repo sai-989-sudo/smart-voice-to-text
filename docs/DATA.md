@@ -34,7 +34,7 @@ The easiest way to fool yourself is to test on examples you already fixed.
 |---|---|---|
 | `evaluation/hard_cases.py` | To-do list | Yes. Add to it freely. Never publish its score as accuracy |
 | `evaluation/dictations.py` | The first published score | No longer new. Frozen, so later versions can be compared |
-| `evaluation/fresh_<milestone>.py` | The honest score for a milestone | No. Written before the code, scored once. Milestone 1's has been scored, so it is no longer new |
+| `evaluation/fresh_<milestone>.py` | The honest score for a milestone | No. Written before the code, scored once. Those of milestones 1 and 2 have been scored, so they are no longer new |
 
 The Eka recordings are split by speaker in `evaluation/eka.py`. The "dev" half is for choosing and training. The "test" half
 has other people and other sentences. Its speech score was taken once for each model. Its text was scored four

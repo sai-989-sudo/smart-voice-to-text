@@ -40,22 +40,24 @@ idea and are not the reason to choose it.
 > "John is 45. He's allergic to penicillin. Start Augmentin 625 twice a day. Actually no, hold off on that. Give him
 > azithromycin 250, sorry, 500 milligrams once a day for three days. No fever. His mother has diabetes."
 
-| | Today | Goal |
-|---|---|---|
-| Age | missed | 45 |
-| Prescribed | Azithromycin 500 mg, once daily, three days | Azithromycin 500 mg, once a day, 3 days |
-| Taken back | Augmentin 625 | Augmentin 625 |
-| Allergy | penicillin | Penicillin |
-| Symptoms | diabetes | none |
-| Denied | fever | fever |
-| Family history | not shown | mother: diabetes |
-| Check these first | Dose changed from 250 to 500. Augmentin was taken back | Dose changed from 250 to 500. Augmentin was taken back |
+The app records this correctly since milestone 2, as typed text:
+
+| | Record |
+|---|---|
+| Age | 45 |
+| Prescribed | Azithromycin 500 mg, once a day, 3 days |
+| Taken back | Augmentin 625 |
+| Allergy | Penicillin |
+| Symptoms | none |
+| Denied | fever |
+| Family history | mother: diabetes |
+| Also noted | Dose changed from 250 to 500. Augmentin was taken back |
 
 ## How success is measured
 
 | Question | Measure | Today |
 |---|---|---|
-| Did it hear the medicine? | Medicine-name recall on real voices | not measured |
+| Did it hear the medicine? | Medicine-name recall on real voices | 51%, see README |
 | Does it catch medicine errors? | Planted errors caught in 264 conversations | 91% to 100% by type. Now used by the app |
 | Does it cry wolf? | False warnings per record | not measured in the app |
 | Is the record right? | Fair test on new dictations, by field | see README |

@@ -42,8 +42,8 @@ MONGO_URL=mongodb://127.0.0.1:27017/voice_to_case ./start.sh
 |---|---|---|
 | Speech to text | `backend/speech.py` | Reads any browser audio format and splits recordings over 28 seconds at quiet moments |
 | Medicine names | `backend/drug_names.py` | Fixes misspelled names ("azifromycin") and lists each fix to check. For other names it suggests up to three that sound alike, and you choose |
-| Conditions and medicines | `backend/ner/`, `backend/vocabulary.py` | Custom spaCy model, backed by a list of everyday terms |
-| Denied symptoms | `backend/nlp_pipeline.py` | "No fever but has a cough" records the cough only |
+| Conditions | `backend/ner/`, `backend/vocabulary.py`, `backend/conditions.txt` | Custom spaCy model, backed by everyday terms and about 20,000 names from two public lists |
+| Status of each condition | `backend/symptom_status.py` | Present, not certain, denied, past or a relative's. "If the fever comes back" is not recorded |
 | Medicines | `backend/safety/` | Finds each medicine with its dose and status: prescribed, already taken, stopped, taken back, allergy or a relative's |
 | Safety checks | `backend/safety/guard.py` | Asks about allergies, the same medicine twice, unlikely doses, unclear corrections and words that may be a misheard medicine |
 | Storage | `database/` | Validates and saves the record |
@@ -64,6 +64,30 @@ to choose the model (`python evaluation/evaluate_audio.py`, and `--model sherpa-
 
 **What this does not show.** About half of the medicine names are still misheard, so every medicine must be checked. Many
 recordings are a single brand name, which is harder than a full sentence. This counts words, not finished records.
+
+### Symptoms and the person, on new dictations
+
+48 dictations, each with every symptom's status, were written before the milestone 2 code and run once when it was
+finished (`python evaluation/fresh_milestone_2.py`):
+
+| | Before milestone 2 | First result |
+|---|---|---|
+| Everything right | 2 of 48 | 19 of 48 |
+| Present symptoms | 78 of 102 | 84 of 102 |
+| Denied | 42 of 58 | 50 of 58 |
+| Past | 0 of 12 | 10 of 12 |
+| Not certain | 0 of 11 | 9 of 11 |
+| A relative's | 0 of 16 | 15 of 16 |
+| Wrongly recorded as present | 50 | 12 |
+| Name, age, gender | 32, 30 and 48 of 48 | 40, 47 and 47 of 48 |
+
+Six present symptoms were filed under a relative, because "on the left side" was read as a side of the family. After
+fixing that and some name patterns, 26 of 48 are right and 9 are wrongly present. The test is no longer new, so the
+first result is the one to trust. Most other mistakes are a missing word or a lost detail, such as "swelling" for "ankle
+swelling", which this test counts as both a miss and a wrong entry.
+
+**What this does not show.** An AI helper that had not opened the code wrote the cases. No doctor has checked the answers.
+They are typed text with invented patients, and speech adds its own mistakes.
 
 ### Medicines, on new dictations
 
@@ -91,11 +115,12 @@ Measured on 24 short dictations in `backend/evaluation/dictations.py`:
 | Field | Result |
 |---|---|
 | Name, age, gender | 24 of 24 correct for each |
-| Symptoms | precision 0.98, recall 0.94, F1 0.96 |
+| Symptoms | precision 0.98, recall 0.91, F1 0.95 |
 | Prescribed medicines | precision 0.83, recall 1.00, F1 0.91 |
 
 Precision for medicines was 1.00 before milestone 1. "Continue X" and "Increase X" now count as prescribed, while this
-older file expects the opposite.
+older file expects the opposite. It also expects "likely pneumonia" among the symptoms, which the app now lists as not
+certain.
 
 **What these numbers do not show.** The dictations were written for this project, by the same author as the term list,
 and scored as typed text. Real clinical speech will do worse.
@@ -146,8 +171,8 @@ cd frontend && npm test
 
 ## Limits
 
-- It still makes serious mistakes. "Her mother has diabetes" is recorded as the patient's diabetes, and only 9 of 17
-  deliberately difficult sentences pass. Eight of them are the medicine sentences. See [known issues](docs/KNOWN_ISSUES.md).
+- It still makes serious mistakes. A patient's symptom can be filed under a relative when a relative gives the history.
+  See [known issues](docs/KNOWN_ISSUES.md).
 - English only. About half of the medicine names in real recordings are misheard.
 - Terms outside the list depend on the small spaCy model. It sometimes lists a town or a surname as a symptom.
 - There is no login or encryption. This is a student project, not for real patient data.

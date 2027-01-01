@@ -24,7 +24,7 @@ _UNCERTAIN = re.compile(
     r"|maybe|perhaps|likely|think\w*|wonder\w*|looks?\s+like|seems?(?:\s+like)?|suggest\w*|concern\w*\s+(?:for|about)|worried(?!\s+about\s+(?:his|her|my|the)\b)|whether|provisional\w*)"
     rf"(?:\s+(?:that|if|whether))?(?:\s+{_SUBJECT})?(?:\s+(?:has|have|had|is|having|got|to\s+(?:have|be)))?", re.I)
 _UNCERTAIN_AFTER = re.compile(
-    r"^[^,.;]{0,30}?(?:\b(?:is|are|was)\s+(?:suspected|possible|likely|probable|unlikely|not\s+(?:confirmed|certain|clear))"
+    r"^[^,.;]{0,30}?(?:\b(?:is|are|was)\s+(?:suspected|possible|an?\s+possibility|likely|probable|unlikely|not\s+(?:confirmed|certain|clear))"
     r"|\b(?:cannot|can't|not|to|yet\s+to)\s+be(?:en)?\s+(?:ruled\s+out|excluded|confirmed)|\bnot\s+(?:yet\s+)?confirmed|\bor\s+not\b)", re.I)
 _NO_DOUBT = re.compile(r"\b(?:(?:no|without)\s+(?:\w+\s+)?(?:suspicion|doubt|signs?|evidence|features?)|nothing\s+to\s+suggest)\b", re.I)
 # A word that starts something new, so an earlier "no" or "possible" no longer counts
@@ -69,7 +69,7 @@ _LONG_TERM = re.compile(
 _SPEAKS = (r"(?:\s+\w+){0,2}\s+(?:says?|said|reports?|reported|notic\w+|tells?|told|states?|stated|complains?|feels?|thinks?|thought|is\s+(?:worried|concerned)|worr\w+|gives?|brought|brings?|describes?"
            r"|mentions?|mentioned|denies|denied|confirms?|informs?|informed|observed|saw)\b")
 _IN_FAMILY = re.compile(
-    rf"^[^.;]{{0,60}}?\b(?:runs?\s+in\s+(?:\w+\s+)?family|(?:in|for|with)\s+(?:the|his|her|their|my|patient's)\s+(?:\w+\s+)?{_RELATIVE}|on\s+(?:the|his|her|my)\s+(?:\w+\s+)?\w+(?:'s)?\s+side"
+    rf"^[^.;]{{0,60}}?\b(?:runs?\s+in\s+(?:\w+\s+)?family|(?:in|for|with)\s+(?:the|his|her|their|my|patient's)\s+(?:\w+\s+)?{_RELATIVE}|on\s+(?:the|his|her|my)\s+(?:{_RELATIVE}(?:['’]s)?|maternal|paternal)\s+side"
     rf"|family\s+history)", re.I)
 _NO_ONE = re.compile(r"\b(?:no\s*one|nobody|none(?!\s+of\s+(?:the|his|her|these)\b))\b", re.I)
 # "..., and he has": what was said before is about something else
@@ -124,7 +124,7 @@ def _is_past(symptom, before, after):
         return not (_reach(_OVER_BEFORE, before) and _LONG_TERM.search(symptom) and not re.search(r"no\s+longer|childhood|used\s+to|recover|cured", before, re.I))
     before = re.split(r"\b(?:since\s+then|now|today|currently|presently|at\s+present)\b", before, flags=re.I)[-1]
     before = _latest(before)
-    around = re.sub(r"\bsince\s+then\b", "", before + " " + re.split(r",|\band\b", after)[0], flags=re.I)
+    around = re.sub(r"\bsince\s+then\b", "", before + " " + re.split(r",|\b(?:and|but)\b", after)[0], flags=re.I)
     started = _ONSET.search(around)
     if _LONG_AGO.search(around) and not started and not _LONG_TERM.search(symptom):
         return True
@@ -158,12 +158,12 @@ def status_of(text, start, end):
 
     if spans[here][2]:  # a question is settled by its answer
         answer = text[spans[here + 1][0]:spans[here + 1][1]].strip() if here + 1 < len(spans) else ""
-        about_family = FAMILY.search(before) or _IN_FAMILY.search(after)
+        about_family = FAMILY.search(before) or _IN_FAMILY.search(after) and FAMILY.search(after)
         if re.match(r"(?:no|nope|nah|never|not|none|nothing|nil)\b", answer, re.I):
             return (None if about_family else "denied"), None
         if re.match(r"(?:yes|yeah|yep|yup|ya|ha+n|sometimes|a\s+(?:little|bit)|often|only|mild|some|since|for)\b", answer, re.I):
-            if relative := (FAMILY.search(answer) or about_family):
-                said = [m.group().lower() for m in FAMILY.finditer(answer)] or [(FAMILY.search(before) or FAMILY.search(after) or relative).group().lower()]
+            if about_family:
+                said = [m.group().lower() for m in FAMILY.finditer(answer)] or [about_family.group().lower()]
                 return "family", " and ".join(said)
             return ("past" if _is_past(symptom, "had " + answer, "") else "present"), None
         return (None, None) if about_family else ("uncertain", None)
@@ -177,7 +177,7 @@ def status_of(text, start, end):
 
     relative = relative_before(before)
     if not relative and (match := _IN_FAMILY.search(after)):
-        relative = (FAMILY.search(match.group()) or re.search(r"family|side", match.group())).group().lower()
+        relative = (FAMILY.search(match.group()) or re.search(r"(?:\w+\s+)side", match.group())).group().lower()
     if relative:
         return (None, None) if _reach(_NO, before) or _NO_ONE.search(_latest(before)) else ("family", relative)
     if _NO_ONE.search(_latest(before)):

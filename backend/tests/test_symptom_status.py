@@ -94,6 +94,13 @@ def statuses(text):
     ("He asked if the tablets are safe and still has a cough.", {"cough": "present"}),
     ("Her family doctor started treatment for hypertension.", {"hypertension": "present"}),
     ("No drug allergies, known diabetic on metformin.", {"diabetes": "present"}),
+    # found by the fair test: "on the left side" is not a side of the family
+    ("He has knee pain on the left side.", {"joint pain": "present"}),
+    ("Migraine on her mother's side.", {"mother: migraine": "family"}),
+    ("Migraine on the paternal side.", {"paternal side: migraine": "family"}),
+    ("Gout is a possibility.", {"gout": "uncertain"}),
+    ("Any vomiting? Yes, twice, and my brother has asthma.", {"vomiting": "present", "brother: asthma": "family"}),
+    ("He had asthma as a child but has been free of it since school.", {"asthma": "past"}),
     ("No history of diabetes or hypertension.", {"diabetes": "denied", "hypertension": "denied"}),
 ])
 def test_status(text, want):
@@ -108,6 +115,11 @@ def test_status(text, want):
     ("Mrs. D'Souza, 66, has gout.", "D'Souza", 66, "female"),
     ("John is 45. His father is 70 and has diabetes.", "John", 45, "male"),
     ("The patient is a 28 year old gentleman by the name of Farhan Qureshi.", "Farhan Qureshi", 28, "male"),
+    ("Forty year old shopkeeper Anil Mehta has a cough.", "Anil Mehta", 40, None),
+    ("Next patient, Sara Khan, she is 31.", "Sara Khan", 31, "female"),
+    ("My son Dev has a fever. He is 6.", "Dev", 6, "male"),
+    ("Man of 52, Joseph Kurien, with a cough.", "Joseph Kurien", 52, "male"),
+    ("Reviewing Anil Mehta, 61.", "Anil Mehta", 61, None),
     ("Patient June Thomas, 40 years old.", "June Thomas", 40, None),
     ("Theresa May is a 60 year old woman.", "Theresa May", 60, "female"),
     ("Referred by Dr. Meena Shah. Haemoglobin is 8. Headache for 5 years.", None, None, None),

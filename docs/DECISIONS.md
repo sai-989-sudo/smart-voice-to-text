@@ -2,6 +2,15 @@
 
 One short entry for each lasting choice. Add new ones at the top.
 
+**2027-01-01. A condition has a status, decided by rules.** Present, not certain, denied, past or a relative's. Rules can be
+explained and tested, as for medicines. A condition that is only a possibility is not recorded.
+
+**2027-01-01. The record keeps the words spoken for a condition.** The public lists call kidney stones "nephrolithiasis".
+Writing that would change what was said. Only the short everyday list still uses standard names, such as fatigue for tired.
+
+**2027-01-01. Condition names come from two public ontologies, not from missed test cases.** Both are CC0. Abbreviations are
+left out, because COLD and ARTS are diseases there and ordinary words when spoken.
+
 **2027-01-01. Parakeet replaces Whisper base.** On 120 real recordings meant for choosing, it heard 48% of medicine names
 against 24%, and was faster. Its version 3 heard 46%. Whisper "turbo" needed about as long as the speech itself on this
 M1 Mac, so it was stopped unscored. Whisper "small" was not tried.

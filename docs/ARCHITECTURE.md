@@ -24,6 +24,8 @@ flowchart LR
 | `backend/speech.py` | Audio to text, in pieces of up to 28 seconds |
 | `backend/drug_names.py` | Repairs misheard medicine names and reports each repair |
 | `backend/nlp_pipeline.py`, `vocabulary.py` | Text to record and checks. Person, age and symptoms are decided here |
+| `backend/symptom_status.py` | Decides if a symptom is present, not certain, denied, past or a relative's |
+| `backend/conditions.txt`, `build_conditions.py` | About 20,000 condition names, and how the list was made |
 | `backend/ner/` | The team's trained spaCy model, its data and training script |
 | `backend/safety/lexicon.py` | 1,780 generic names, 208,000 Indian brand names and 100 US brands |
 | `backend/safety/extract.py` | Finds each medicine with dose, frequency, duration and status |

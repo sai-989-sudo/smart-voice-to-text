@@ -13,7 +13,7 @@ A milestone is finished only when all four are true:
 |---|---|---|---|
 | 0 | Working app | done | Speak, check, save |
 | 1 | Connect the safety checks | built, tried with computer voices only; needs a real voice | "Check these first" appears above the record |
-| 2 | Get the record right | large | Far fewer wrong entries |
+| 2 | Get the record right | built, tried with a computer voice only; needs a real voice | Far fewer wrong entries |
 | 3 | Measure real speech | started: words and medicine names scored on 25 real speakers | An honest score on real voices |
 | 4 | Hear better | started: better speech model, and suggested names | Fewer misheard medicines |
 | 5 | Show the evidence | medium | Click any entry to see and hear the source |
