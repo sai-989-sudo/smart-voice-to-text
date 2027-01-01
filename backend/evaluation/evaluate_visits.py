@@ -1,0 +1,91 @@
+"""Score speech recognition on long, natural speech: 57 acted visits (PriMock57), doctor and patient recorded apart.
+
+python evaluation/evaluate_visits.py              transcribe what is not done yet (about an hour), then score
+python evaluation/evaluate_visits.py --visits 2   a quick look
+Transcripts are kept in data/heard/, so a second run only scores.
+"""
+import argparse
+import sys
+import time
+from collections import Counter
+from difflib import SequenceMatcher
+from pathlib import Path
+
+sys.path[:0] = [str(Path(__file__).parents[1]), str(Path(__file__).parent)]
+import speech
+from drug_names import correct_medicines
+from evaluate_audio import found, word_errors, words
+from safety.extract import find_mentions
+from safety.lexicon import load
+from safety_eval import _textgrid
+
+DATA = Path(__file__).parents[1] / "data"
+# The people who typed the visits wrote these down, and the speech models leave them out on purpose
+FILLERS = {"um", "uh", "er", "erm", "ah", "hmm", "mm", "mmm", "mhm", "uhm"}
+
+
+def spoken(text):
+    return [w for w in words(text) if w not in FILLERS]
+
+
+def mishearings(said, heard):
+    """Short stretches that were replaced by something else: ("ache", "egg")."""
+    for kind, a, b, c, d in SequenceMatcher(None, said, heard, autojunk=False).get_opcodes():
+        if kind == "replace" and b - a <= 3 and d - c <= 3:
+            yield " ".join(said[a:b]), " ".join(heard[c:d])
+
+
+def hear(audio):
+    """The transcript, and the seconds of work if it was made now."""
+    kept = DATA / "heard" / speech.MODEL / f"{audio.stem}.txt"
+    if kept.exists():
+        return kept.read_text(), None
+    start = time.time()
+    text = speech.transcribe_audio(str(audio))
+    kept.parent.mkdir(parents=True, exist_ok=True)
+    kept.write_text(text)
+    return text, time.time() - start
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--model", default=speech.MODEL)
+    parser.add_argument("--visits", type=int, default=57)
+    args = parser.parse_args()
+    speech.MODEL = args.model
+    root, lexicon = DATA / "primock57", load()
+    files = sorted((root / "audio").glob("*.wav"))[: args.visits * 2]
+    if not files or files[0].stat().st_size < 1000:
+        raise SystemExit("Run ./evaluation/get_data.sh --audio first.")
+    total, wrong, names, heard_names, invented, swaps, missed = Counter(), Counter(), Counter(), Counter(), Counter(), Counter(), Counter()
+    for audio in files:
+        role = audio.stem.split("_")[-1]
+        said = " ".join(text for _, text in _textgrid(root / "transcripts" / f"{audio.stem}.TextGrid"))
+        heard, seconds = hear(audio)
+        if seconds:
+            print(f"{audio.stem}: {seconds:.0f} s of work", flush=True)
+        a, b = spoken(said), spoken(heard)
+        total[role] += len(a)
+        wrong[role] += word_errors(a, b)
+        swaps.update(mishearings(a, b))
+        fixed = correct_medicines(heard)[0]
+        drugs = {m.drug for m in find_mentions(said, lexicon)}
+        got = {d for d in drugs if found({"".join(words(d))}, fixed)}
+        names[role] += len(drugs)
+        heard_names[role] += len(got)
+        missed.update(drugs - got)
+        invented.update({m.drug for m in find_mentions(fixed, lexicon)} - drugs)
+    print(f"{args.model}: {len(files) // 2} visits, {sum(total.values())} words")
+    for role in total:
+        print(f"  {role:8} words wrong {wrong[role] / total[role]:.1%}   medicines heard {heard_names[role]} of {names[role]}")
+    print(f"  both     words wrong {sum(wrong.values()) / sum(total.values()):.1%}   medicines heard "
+          f"{sum(heard_names.values())} of {sum(names.values())} ({sum(heard_names.values()) / max(1, sum(names.values())):.0%})")
+    print(f"  medicines heard that were not said: {sum(invented.values())}", dict(invented))
+    print("  medicines missed:", dict(missed))
+    print("  most common mishearings:")
+    for (said, heard), n in swaps.most_common(10):
+        print(f"    {n:4}  {said} -> {heard}")
+
+
+if __name__ == "__main__":
+    main()
