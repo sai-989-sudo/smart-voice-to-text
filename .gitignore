@@ -1,0 +1,10 @@
+.venv/
+node_modules/
+frontend/dist/
+backend/models/
+__pycache__/
+.pytest_cache/
+.DS_Store
+*.pyc
+backend/data/
+backend/evaluation/safety_results.json

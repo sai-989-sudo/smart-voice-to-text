@@ -1,0 +1,115 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import App from "./App.jsx";
+
+const reply = (body, status = 200) => ({ ok: status < 400, status, json: async () => body });
+const medicine = (name, status, dose = null) => ({ name, status, dose, unit: "mg", frequency: null, duration: null, contains: [] });
+const result = {
+  transcript: "John Smith has a fever.",
+  checks: [
+    { code: "allergy_class_conflict", severity: "high", message: "amoxicillin is a penicillin.", evidence: "allergic to penicillin", names: ["amoxicillin"] },
+    { code: "possible_mishearing", severity: "high", message: "Not recognised.", evidence: "med form in", status: "current" },
+    { code: "retracted", severity: "low", message: "prednisone was taken back.", evidence: "prednisone" },
+  ],
+  insights: {
+    name: "John Smith", age: 45, gender: "male", symptoms: ["fever"], denied_symptoms: [],
+    medications: [medicine("penicillin", "allergy"), medicine("amoxicillin", "plan", 500)],
+  },
+};
+
+afterEach(cleanup);
+
+async function dictate(recheck = () => []) {
+  const saved = [];
+  vi.stubGlobal("fetch", async (url, options) => {
+    if (url === "/speech/transcribe") return reply(result);
+    if (url === "/speech/check") return reply({ checks: recheck(JSON.parse(options.body).medications) });
+    if (options?.method === "POST") saved.push({ _id: "1", ...JSON.parse(options.body) });
+    return reply(options?.method === "POST" ? saved[0] : [...saved]);
+  });
+  render(<App />);
+  const file = new File(["x"], "a.wav", { type: "audio/wav" });
+  fireEvent.change(screen.getByLabelText(/choose an audio file/i), { target: { files: [file] } });
+  await screen.findByText("Check these first");
+  return saved;
+}
+const click = (name) => fireEvent.click(screen.getAllByRole("button", { name })[0]);
+const saveButton = () => screen.getByRole("button", { name: "Save record" });
+const addMissing = (name) => {
+  fireEvent.change(screen.getByLabelText("Correct medicine name"), { target: { value: name } });
+  click("Add it");
+};
+
+test("a record is saved only after every risky item is answered", async () => {
+  const saved = await dictate();
+  fireEvent.change(screen.getByLabelText("Symptoms"), { target: { value: "fever, cough" } });
+  expect(saveButton().disabled).toBe(true);
+  click("Correct, keep it");
+  expect(saveButton().disabled).toBe(true);
+  addMissing("metformin");
+  expect(saveButton().disabled).toBe(false);
+  click("Save record");
+
+  expect(await screen.findByRole("cell", { name: "fever, cough" })).toBeTruthy();
+  expect(screen.getByRole("cell", { name: "amoxicillin 500 mg" })).toBeTruthy();
+  expect(saved[0].medications.map((m) => [m.name, m.status, m.dose])).toEqual([
+    ["penicillin", "allergy", null], ["amoxicillin", "plan", 500], ["metformin", "current", null],
+  ]);
+  expect(saved[0].checks.map((c) => c.answer)).toEqual(["Correct, kept", "Added metformin", undefined]);
+});
+
+test("a medicine the person typed is checked before saving", async () => {
+  const conflict = { code: "allergy_class_conflict", severity: "high", message: "cloxacillin is a penicillin.", names: ["cloxacillin"] };
+  const saved = await dictate((rows) => (rows.some((r) => r.name === "cloxacillin") ? [conflict] : []));
+  click("Correct, keep it");
+  addMissing("cloxacillin");
+  click("Save record");
+  expect(await screen.findByText(/cloxacillin is a penicillin/)).toBeTruthy();
+  expect(saved).toEqual([]);
+  expect(saveButton().disabled).toBe(true);
+  click("Correct, keep it");
+  click("Save record");
+  await screen.findByRole("cell", { name: "John Smith" });
+  expect(saved[0].checks.at(-1).answer).toBe("Correct, kept");
+});
+
+test("removing a medicine answers its question, and undo asks it again", async () => {
+  await dictate();
+  click("Not a medicine");
+  click("Remove amoxicillin");
+  expect(screen.getByText(/Removed amoxicillin/)).toBeTruthy();
+  expect(screen.queryByDisplayValue("amoxicillin")).toBe(null);
+  expect(saveButton().disabled).toBe(false);
+  click("Undo");
+  expect(screen.getByDisplayValue("amoxicillin")).toBeTruthy();
+  expect(saveButton().disabled).toBe(true);
+});
+
+test("an added medicine that is removed again must be answered again", async () => {
+  await dictate();
+  click("Correct, keep it");
+  addMissing("metformin");
+  click("Remove metformin");
+  expect(saveButton().disabled).toBe(true);
+});
+
+test("a stopped service gives a readable message", async () => {
+  vi.stubGlobal("fetch", async () => { throw new TypeError("refused"); });
+  render(<App />);
+  expect((await screen.findByRole("alert")).textContent).toBe("The database service is not running.");
+});
+
+test.each([
+  ["med form in 500 mg", 500, "mg"], ["med form in 1,500 mg", 1500, "mg"], ["med form in 0.5 mg", 0.5, "mg"],
+  ["med form in 5 to 10 mg", null, ""], ["med form in 5-10 mg", null, ""], ["med form in 2 50 mg", null, ""], ["med form in", null, ""],
+])("a close name is chosen with one click and keeps the dose in %s", async (evidence, dose, unit) => {
+  const check = result.checks[1];
+  result.checks[1] = { ...check, close: ["metformin", "metform"], evidence };
+  const saved = await dictate();
+  click("Correct, keep it");
+  click("It was metformin");
+  click("Save record");
+  await screen.findByRole("cell", { name: "John Smith" });
+  expect(saved[0].medications.at(-1)).toMatchObject({ name: "metformin", status: "current", dose, unit });
+  result.checks[1] = check;
+});

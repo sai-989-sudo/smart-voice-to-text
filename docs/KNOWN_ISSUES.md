@@ -1,0 +1,74 @@
+# What it gets wrong today
+
+Found on 30 December 2026 by trying realistic sentences. Run them any time with
+`cd backend && ../.venv/bin/python evaluation/hard_cases.py`. **9 of 17 pass**, and 1 did before milestone 1. The
+sentences were chosen because they are difficult, so this is a to-do list and not a measure of overall accuracy.
+
+## Medicines
+
+All eight difficult medicine sentences pass since milestone 1. Still wrong:
+
+| Someone says | The app does | It should |
+|---|---|---|
+| Cancel that. Prescribed paracetamol instead | Asks whether paracetamol is still right | No question |
+| Augmentin gave him severe diarrhoea | "Mentioned" | Ask whether it is an intolerance |
+| Double the dose of bisoprolol 2.5 mg | "Mentioned", 2.5 mg | Ask for the new dose |
+| Prescribed piperacillin tazobactam | Asks about tazobactam | Know it |
+| Start ferrous sulphate | Records "ferrous" | Record the full name |
+
+The first one comes from the fair test. The rules
+follow fixed wording, so an unusual way of saying something can still be recorded wrongly without a question.
+
+## Symptoms (milestone 2)
+
+| Someone says | The app does | It should |
+|---|---|---|
+| Her mother has diabetes | Patient has diabetes | Family history |
+| Had a fever last week, gone now | Fever is present | Past |
+| Any chest pain? No. | Chest pain is present | Denied |
+| If the fever comes back | Fever is present | Not recorded as present |
+| No improvement in his cough | Cough is denied | Cough is present |
+| Not sure if she has asthma | Asthma is present | Uncertain |
+
+## Person (milestone 2)
+
+- "Dr. Rao's nephew, Arjun, 12 years old": name and gender are missed.
+- "Mary Thomas, 48 years" and "John is 45": age is missed.
+
+## Speech (milestones 3 and 4)
+
+- On real voices about half of the medicine names are misheard (see README.md). Parakeet replaced Whisper base on 1 January 2027.
+- On the same 91 computer recordings Parakeet gave 43 right records, 48 with at least one question, and none wrong
+  with no question at all. The question is not always about the mistake: "400" heard as "for 100" was asked about by name only.
+  Real voices are harder, and finished records have not been scored on them.
+- The suggested names can all be wrong. In 105 short real recordings with a misheard medicine from the list, the right
+  name was among the three suggestions 60 times. The order was tuned on the same recordings, so expect less.
+- When a misheard medicine is added from a question, its dose is filled in but "once daily" and "for five days" are not.
+- A town or surname is sometimes listed as a symptom ("Ahmedabad").
+
+The notes below are from Whisper base, the earlier speech model:
+
+- Whisper base turned "paracetamol" into "paris etymol" and "dizziness" into "disinus" in the synthetic samples. The
+  first is repaired by `drug_names.py`. The second is not.
+- Compressed audio, which is what browsers record, may be heard less well. In the one sample tested, WAV was correct, but as webm
+  or m4a "azithromycin" became "as a pharmacine". The app now flags "pharmacine" as not a known medicine, and it
+  reports words after "prescribed" or "taking" that gave no medicine. "Started on" and a spoken
+  dose are covered too. After other words, a misheard medicine can still be missed silently.
+- In 9 recordings of 3 invented cases by 3 Mac voices, 8 had a medicine misheard or left out. Names and symptoms did better.
+- On 31 December 2026, 91 more recordings by 12 Mac voices (13 invented cases) were played through the app. Most still had a medicine
+  misheard, so Whisper base was the weakest part of the app. Eleven recordings lost a medicine, an allergy or the whole case
+  without a question about it. Those causes are fixed: a dose with no medicine, and a medicine named for no clear
+  reason, are now asked about. The same recordings were used to fix it, so this is not a fair score.
+- A dose can be misheard ("400" as "for 100"). When the medicine is also misheard the app asks; otherwise it may not.
+- An allergy can be given the dose of a misheard medicine that follows it ("aspirin, 50 mg").
+- A person's name is sometimes listed as a medicine ("Reddy", "White", "Grace"). These are flagged too.
+
+## Safety layer
+
+- Its rules were tuned on the same 264 conversations that produced its published score, so new data will score lower.
+- It misses 4 of 44 swaps between similar-sounding medicines.
+- An unlikely dose is judged against the strengths sold in India, not against a list of safe doses.
+
+## Before anyone else uses it
+
+- There is no sign-in and no encryption. Records are readable by anyone who can reach the database.

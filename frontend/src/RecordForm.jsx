@@ -1,0 +1,217 @@
+import { useState } from "react";
+
+const LISTS = { symptoms: "Symptoms", denied_symptoms: "Symptoms denied" };
+const STATUSES = {
+  plan: "Prescribed",
+  current: "Already takes",
+  stopped: "Stopped",
+  historical: "Taken in the past",
+  retracted: "Taken back",
+  allergy: "Allergy",
+  negated: "Does not take",
+  hypothetical: "Only if needed, or discussed",
+  family: "A relative's",
+  mentioned: "Mentioned only",
+};
+const NOT_TAKEN = ["allergy", "family"];
+const toList = (text) => text.split(",").map((item) => item.trim()).filter(Boolean);
+// "5 to 10 mg" and "5-10 mg" give no dose: the person types which one
+const heardDose = (text = "") => {
+  const [, before, dose = "", unit = ""] = text.match(/(?:^|(\S+)\s+)(\d[\d,]*(?:\.\d+)?)\s*(mg|mcg|g|ml|units)$/i) ?? [];
+  return /^(to|or|and|point|-|–|\/)$|^\d/i.test(before) ? {} : { dose: dose.replaceAll(",", ""), unit: unit.toLowerCase() };
+};
+const empty = { dose: "", unit: "", frequency: "", duration: "" };
+
+export default function RecordForm({ result, onSave }) {
+  const { insights, transcript } = result;
+  const [checks, setChecks] = useState(result.checks);
+  const [saving, setSaving] = useState(false);
+  const [answers, setAnswers] = useState({});
+  // `said` keeps the first name, so a question still finds its medicine after the name is edited
+  const [rows, setRows] = useState(() =>
+    insights.medications.map((m, id) => ({ ...m, id, said: m.name, removed: false })));
+
+  const change = (id, values) => setRows((all) => all.map((r) => (r.id === id ? { ...r, ...values } : r)));
+  const add = (name, status, heard) => {
+    const id = rows.length;
+    setRows([...rows, { ...empty, ...heardDose(heard), id, name, status, removed: false }]);
+    return id;
+  };
+  const answer = (index, value) => setAnswers((all) => ({ ...all, [index]: value }));
+
+  const rowFor = (name) => {
+    const same = rows.filter((r) => r.said === name || r.name.trim().toLowerCase() === name);
+    return same.find((r) => !NOT_TAKEN.includes(r.status)) ?? same[0];
+  };
+  // An answer is given with a button, or by removing the medicine that the question is about
+  const answerTo = (check, index) => {
+    const gone = (check.names ?? []).map(rowFor).find((r) => r?.removed);
+    if (gone) return { text: `Removed ${gone.said}`, undo: () => change(gone.id, { removed: false }) };
+    const given = answers[index];
+    if (!given || rows[given.row]?.removed) return null;
+    return {
+      text: given.row === undefined ? given.text : `Added ${rows[given.row].name}`,
+      undo: () => {
+        answer(index, undefined);
+        if (given.row !== undefined) change(given.row, { removed: true });
+      },
+    };
+  };
+
+  const items = checks.map((check, index) => ({ check, index, answer: answerTo(check, index) }));
+  const risky = items.filter(({ check }) => check.severity === "high");
+  const notes = items.filter(({ check }) => check.severity !== "high");
+  const open = risky.filter((item) => !item.answer).length;
+
+  async function submit(event) {
+    event.preventDefault();
+    if (open) return;
+    const form = new FormData(event.target);
+    const record = {
+      name: form.get("name"),
+      age: form.get("age") === "" ? null : Number(form.get("age")),
+      gender: form.get("gender") || null,
+      transcript,
+      medications: rows.filter((r) => !r.removed).map(({ name, dose, unit, frequency, duration, status }) => ({
+        name, dose: dose === "" || dose === null ? null : Number(dose), unit, frequency, duration, status,
+      })),
+      checks: items.map(({ check, answer: given }) => ({
+        code: check.code, severity: check.severity, message: check.message, evidence: check.evidence, answer: given?.text,
+      })),
+    };
+    for (const field of Object.keys(LISTS)) record[field] = toList(form.get(field));
+    // The same question about the same medicines as they are named now is not asked twice
+    const key = (check) => [check.code, ...(check.names ?? []).map((n) => rowFor(n)?.name.trim().toLowerCase() ?? n).sort()].join("|");
+    const asked = new Set(checks.map(key));
+    setSaving(true);
+    const questions = await onSave(record, (check) => asked.has(key(check)));
+    setChecks((all) => [...all, ...questions]);
+    setSaving(false);
+  }
+
+  return (
+    <form onSubmit={submit}>
+      {items.length > 0 && (
+        <section className="check wide" aria-label="Check these first">
+          {risky.length > 0 && <h3>Check these first</h3>}
+          <ul>
+            {risky.map(({ check, index, answer: given }) => (
+              <li key={index}>
+                <Question check={check} />
+                {given ? (
+                  <p className="answer">
+                    {given.text} <button type="button" className="link" onClick={given.undo}>Undo</button>
+                  </p>
+                ) : check.names ? (
+                  <div className="choices">
+                    <button type="button" onClick={() => answer(index, { text: "Correct, kept" })}>Correct, keep it</button>
+                    {check.names.map((name) => rowFor(name) && (
+                      <button type="button" className="remove" key={name}
+                        onClick={() => change(rowFor(name).id, { removed: true })}>
+                        Remove {name}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <Missing
+                    close={check.close ?? []}
+                    onAdd={(name) => answer(index, { row: add(name, check.status ?? "mentioned", check.evidence) })}
+                    onDismiss={() => answer(index, { text: "Not a medicine" })}
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+          {notes.length > 0 && <h3>Also noted</h3>}
+          <ul>
+            {notes.map(({ check, index }) => <li key={index}><Question check={check} /></li>)}
+          </ul>
+        </section>
+      )}
+      <label className="wide">
+        Name
+        <input name="name" required defaultValue={insights.name ?? ""} />
+      </label>
+      <label>
+        Age
+        <input name="age" type="number" min="0" max="120" defaultValue={insights.age ?? ""} />
+      </label>
+      <label>
+        Gender
+        <select name="gender" defaultValue={insights.gender ?? ""}>
+          <option value="">Not stated</option>
+          <option value="female">Female</option>
+          <option value="male">Male</option>
+          <option value="other">Other</option>
+        </select>
+      </label>
+      {Object.entries(LISTS).map(([field, label]) => (
+        <label key={field} className="wide">
+          {label}
+          <input name={field} defaultValue={insights[field].join(", ")} />
+        </label>
+      ))}
+      <h3 className="wide">Medicines</h3>
+      {rows.filter((r) => !r.removed).map((row) => (
+        <Medicine key={row.id} row={row} onChange={(values) => change(row.id, values)} />
+      ))}
+      <button type="button" className="link wide" onClick={() => add("", "plan")}>Add a medicine</button>
+      {open > 0 && (
+        <p className="wide answer" id="blocked">
+          Answer {open} {open === 1 ? "item" : "items"} under “Check these first” to save.
+        </p>
+      )}
+      <button className="wide" disabled={saving || open > 0} aria-describedby={open ? "blocked" : undefined}>Save record</button>
+    </form>
+  );
+}
+
+function Question({ check }) {
+  return (
+    <p>
+      {check.message}
+      {check.evidence && !check.message.includes(check.evidence) && <small> Heard: “{check.evidence}”</small>}
+    </p>
+  );
+}
+
+function Missing({ close, onAdd, onDismiss }) {
+  const [name, setName] = useState("");
+  return (
+    <div className="choices">
+      {close.map((option) => (
+        <button type="button" key={option} onClick={() => onAdd(option)}>It was {option}</button>
+      ))}
+      <input aria-label="Correct medicine name" placeholder="Correct medicine name" value={name}
+        onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.preventDefault()} />
+      <button type="button" disabled={!name.trim()} onClick={() => onAdd(name.trim())}>Add it</button>
+      <button type="button" className="remove" onClick={onDismiss}>Not a medicine</button>
+    </div>
+  );
+}
+
+function Medicine({ row, onChange }) {
+  const field = (key, label, props) => (
+    <label>
+      {label}
+      <input value={row[key] ?? ""} onChange={(e) => onChange({ [key]: e.target.value })} {...props} />
+    </label>
+  );
+  return (
+    <fieldset className="wide medicine">
+      <legend>{row.name || "New medicine"}{row.contains?.length > 0 && ` (may contain ${row.contains.join(", ")})`}</legend>
+      {field("name", "Medicine", { required: true })}
+      <label>
+        Status
+        <select value={row.status} onChange={(e) => onChange({ status: e.target.value })}>
+          {Object.entries(STATUSES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </label>
+      {field("dose", "Dose", { type: "number", min: 0, step: "any" })}
+      {field("unit", "Unit")}
+      {field("frequency", "How often")}
+      {field("duration", "How long")}
+      <button type="button" className="link" onClick={() => onChange({ removed: true })}>Remove {row.name}</button>
+    </fieldset>
+  );
+}

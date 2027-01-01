@@ -1,0 +1,58 @@
+"""Flask API: audio or text in, structured patient record out."""
+import os
+
+from flask import Flask, jsonify, request
+from flask_cors import CORS
+
+from drug_names import correct_medicines
+from nlp_pipeline import analyse
+from safety.guard import check_medicines
+from speech import AudioError, transcribe_audio
+
+app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024
+CORS(app, origins=[r"http://localhost:\d+", r"http://127\.0\.0\.1:\d+"])
+
+
+def build_reply(transcript, corrections):
+    record, checks = analyse(transcript, corrections)
+    return jsonify(transcript=transcript, insights=record, checks=checks)
+
+
+@app.get("/health")
+def health():
+    return jsonify(status="ok")
+
+
+@app.post("/transcribe")
+def transcribe():
+    if "audio" not in request.files:
+        return jsonify(error="Attach a recording in the 'audio' field."), 400
+    try:
+        transcript = transcribe_audio(request.files["audio"].stream)
+    except AudioError as exc:
+        return jsonify(error=str(exc)), 422
+    return build_reply(*correct_medicines(transcript))
+
+
+@app.post("/extract")
+def extract():
+    text = (request.get_json(silent=True) or {}).get("text", "")
+    if not isinstance(text, str) or not text.strip():
+        return jsonify(error="Send some text in the 'text' field."), 400
+    return build_reply(text, [])
+
+
+@app.post("/check")
+def check():
+    """Allergy and duplicate checks on the medicines as the person left them."""
+    rows = (request.get_json(silent=True) or {}).get("medications")
+    if not isinstance(rows, list) or not all(
+            isinstance(r, dict) and isinstance(r.get("name"), str) and isinstance(r.get("status"), str) for r in rows):
+        return jsonify(error="Send a list of medicines, each with a name and a status."), 400
+    return jsonify(checks=[issue.as_dict() for issue in check_medicines(rows)])
+
+
+if __name__ == "__main__":
+    # 5001, because macOS AirPlay already uses port 5000
+    app.run(port=int(os.environ.get("PORT", 5001)))
