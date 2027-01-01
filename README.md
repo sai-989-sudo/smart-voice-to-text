@@ -115,7 +115,7 @@ Measured on 24 short dictations in `backend/evaluation/dictations.py`:
 | Field | Result |
 |---|---|
 | Name, age, gender | 24 of 24 correct for each |
-| Symptoms | precision 0.98, recall 0.91, F1 0.95 |
+| Symptoms | precision 1.00, recall 0.91, F1 0.96 |
 | Prescribed medicines | precision 0.83, recall 1.00, F1 0.91 |
 
 Precision for medicines was 1.00 before milestone 1. "Continue X" and "Increase X" now count as prescribed, while this

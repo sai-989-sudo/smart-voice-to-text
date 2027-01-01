@@ -191,7 +191,8 @@ def _model_finds(text, label):
     for ent in ner_model(text).ents:
         # "no lump" and "ringing in the ears since Sunday": only the words in the middle name it
         said = re.match(r"(?i)((?:(?:no|any|some|a|an|the)\s+)*)(.*?)(?:\s+(?:since|for|from|today|yesterday|now)\b.*)?[\s.,]*$", ent.text, re.S)
-        if ent.label_ == label and re.search(r"[a-z]{4}", said.group(2), re.I) and not ONLY_BODY.fullmatch(said.group(2)):
+        if ent.label_ == label and re.search(r"[a-z]{4}", said.group(2), re.I) and not ONLY_BODY.fullmatch(said.group(2)) \
+                and not re.fullmatch(r"(?i)allerg(?:y|ies|ic)(?:\s+to)?", said.group(2).strip()):  # safety/ records allergies
             finds.append((ent.start_char + said.start(2), ent.start_char + said.end(2), said.group(2).strip(" .,").lower()))
     return finds
 

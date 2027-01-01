@@ -101,6 +101,7 @@ def statuses(text):
     ("Gout is a possibility.", {"gout": "uncertain"}),
     ("Any vomiting? Yes, twice, and my brother has asthma.", {"vomiting": "present", "brother: asthma": "family"}),
     ("He had asthma as a child but has been free of it since school.", {"asthma": "past"}),
+    ("He has back pain. He is allergic to penicillin.", {"back pain": "present"}),
     ("No history of diabetes or hypertension.", {"diabetes": "denied", "hypertension": "denied"}),
 ])
 def test_status(text, want):
