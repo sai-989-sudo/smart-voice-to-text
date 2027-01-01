@@ -116,3 +116,40 @@ test.each([
   expect(saved[0].medications.at(-1)).toMatchObject({ name: "metformin", status: "current", dose, unit });
   result.checks[1] = check;
 });
+
+test("a saved record can be opened to read everything in it", async () => {
+  await dictate();
+  click("Correct, keep it");
+  click("Not a medicine");
+  click("Save record");
+  expect(await screen.findByText("Saved the record for John Smith.")).toBeTruthy();
+  expect(screen.queryByText("mother: diabetes")).toBe(null);
+  click("John Smith");
+  for (const text of ["jaundice", "asthma", "mother: diabetes", "Prescribed: amoxicillin 500 mg", "John Smith has a fever.", "Correct, kept"]) {
+    expect(screen.getByText(text)).toBeTruthy();
+  }
+});
+
+test("a record that is not saved is replaced only after asking", async () => {
+  await dictate();
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Edited" } });
+  const confirm = vi.fn(() => false);
+  vi.stubGlobal("confirm", confirm);
+  fireEvent.change(screen.getByLabelText(/choose an audio file/i), { target: { files: [new File(["y"], "b.wav")] } });
+  click("Use the sample");
+  click("Start recording");
+  expect(confirm).toHaveBeenCalledTimes(3);
+  expect(screen.getByDisplayValue("Edited")).toBeTruthy();
+});
+
+test("a double click opens one microphone", async () => {
+  vi.stubGlobal("fetch", async () => reply([]));
+  const getUserMedia = vi.fn(async () => ({ getTracks: () => [] }));
+  vi.stubGlobal("navigator", { mediaDevices: { getUserMedia } });
+  vi.stubGlobal("MediaRecorder", class { start() {} });
+  render(<App />);
+  click("Start recording");
+  click("Start recording");
+  await screen.findByRole("button", { name: /Stop/ });
+  expect(getUserMedia).toHaveBeenCalledTimes(1);
+});

@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { checkMedicines, deletePatient, listPatients, savePatient, transcribe } from "./api";
 import RecordForm from "./RecordForm.jsx";
+import SavedRecord from "./SavedRecord.jsx";
 import useRecorder from "./useRecorder";
 
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -16,6 +17,8 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [patients, setPatients] = useState([]);
+  const [opened, setOpened] = useState(null);
+  const [savedName, setSavedName] = useState("");
 
   const attempt = async (action) => {
     setError("");
@@ -33,8 +36,18 @@ export default function App() {
     attempt(refresh);
   }, []);
 
+  // Closing or reloading the page would lose a record that is not saved yet
+  useEffect(() => {
+    if (!result) return;
+    const warn = (event) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [result]);
+  const mayReplace = () => !result || window.confirm("The record on the page is not saved. Replace it with a new one?");
+
   async function process(blob) {
     setBusy(true);
+    setSavedName("");
     setResult(null);
     await attempt(async () => setResult({ ...(await transcribe(blob)), key: Date.now() }));
     setBusy(false);
@@ -50,6 +63,7 @@ export default function App() {
       if (questions.length) return;
       await savePatient(record);
       setResult(null);
+      setSavedName(record.name);
       await refresh();
     });
     return questions;
@@ -70,7 +84,7 @@ export default function App() {
           <button
             className={recorder.recording ? "record live" : "record"}
             disabled={busy}
-            onClick={recorder.recording ? recorder.stop : recorder.start}
+            onClick={() => (recorder.recording ? recorder.stop() : mayReplace() && recorder.start())}
           >
             {recorder.recording ? `Stop (${clock(recorder.seconds)})` : "Start recording"}
           </button>
@@ -82,7 +96,7 @@ export default function App() {
                 accept="audio/*,video/webm"
                 disabled={busy || recorder.recording}
                 onChange={(e) => {
-                  if (e.target.files[0]) process(e.target.files[0]);
+                  if (e.target.files[0] && mayReplace()) process(e.target.files[0]);
                   e.target.value = "";
                 }}
               />
@@ -90,7 +104,7 @@ export default function App() {
             <button
               className="link"
               disabled={busy || recorder.recording}
-              onClick={async () => process(await (await fetch("/samples/dictation.wav")).blob())}
+              onClick={async () => mayReplace() && process(await (await fetch("/samples/dictation.wav")).blob())}
             >
               Use the sample
             </button>
@@ -116,6 +130,7 @@ export default function App() {
 
       <section aria-label="Saved records" className="saved">
         <h2>Saved records</h2>
+        {savedName && <p role="status">Saved the record for {savedName}.</p>}
         {patients.length === 0 ? (
           <p className="empty">No records saved yet.</p>
         ) : (
@@ -128,8 +143,14 @@ export default function App() {
               </thead>
               <tbody>
                 {patients.map((p) => (
-                  <tr key={p._id}>
-                    <td>{p.name}</td>
+                  <Fragment key={p._id}>
+                  <tr>
+                    <td>
+                      <button className="link" aria-expanded={opened === p._id}
+                        onClick={() => setOpened(opened === p._id ? null : p._id)}>
+                        {p.name}
+                      </button>
+                    </td>
                     <td>{p.age ?? "–"}</td>
                     <td>{p.gender ?? "–"}</td>
                     <td>{p.symptoms.join(", ") || "–"}</td>
@@ -143,6 +164,7 @@ export default function App() {
                           window.confirm(`Delete the record for ${p.name}?`) &&
                           attempt(async () => {
                             await deletePatient(p._id);
+                            setSavedName("");
                             await refresh();
                           })
                         }
@@ -151,6 +173,8 @@ export default function App() {
                       </button>
                     </td>
                   </tr>
+                  {opened === p._id && <tr><td colSpan="7"><SavedRecord patient={p} /></td></tr>}
+                  </Fragment>
                 ))}
               </tbody>
             </table>

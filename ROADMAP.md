@@ -2,12 +2,13 @@
 
 Eight milestones, each useful on its own. Do them in order, one at a time, each on its own branch.
 
-A milestone is finished only when all four are true:
+A milestone is finished only when all five are true:
 
 1. Its checks below pass, and every earlier test still passes.
 2. README.md shows the new result, including what the result does not prove.
 3. The app was tried by hand with a real voice.
 4. The owner can explain the change without looking at the code.
+5. Every button, error message and saved record was tried in the running app, at computer and phone width.
 
 | | Milestone | Size | What a user notices |
 |---|---|---|---|

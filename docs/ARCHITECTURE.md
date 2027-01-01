@@ -20,6 +20,7 @@ flowchart LR
 |---|---|
 | `frontend/src/App.jsx` | The page: record, transcript, saved records |
 | `frontend/src/RecordForm.jsx` | The form a person checks |
+| `frontend/src/SavedRecord.jsx` | A saved record, opened to read |
 | `backend/app.py` | Web addresses: `/transcribe`, `/extract`, `/health` |
 | `backend/speech.py` | Audio to text, in pieces of up to 28 seconds |
 | `backend/drug_names.py` | Repairs misheard medicine names and reports each repair |

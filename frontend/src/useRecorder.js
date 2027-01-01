@@ -5,6 +5,7 @@ export default function useRecorder(onDone, onError) {
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const recorder = useRef(null);
+  const starting = useRef(false);
 
   useEffect(() => {
     if (!recording) return;
@@ -13,6 +14,8 @@ export default function useRecorder(onDone, onError) {
   }, [recording]);
 
   async function start() {
+    if (starting.current) return; // a double click would open a second microphone that nothing switches off
+    starting.current = true;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const chunks = [];
@@ -29,6 +32,8 @@ export default function useRecorder(onDone, onError) {
       setRecording(true);
     } catch {
       onError("The microphone could not be used. Allow access in your browser, or choose a file.");
+    } finally {
+      starting.current = false;
     }
   }
 

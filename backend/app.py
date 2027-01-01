@@ -19,6 +19,11 @@ def build_reply(transcript, corrections):
     return jsonify(transcript=transcript, insights=record, checks=checks)
 
 
+@app.errorhandler(413)
+def too_large(_):
+    return jsonify(error="This file is larger than 25 MB. Use a shorter recording, or save it as m4a or mp3."), 413
+
+
 @app.get("/health")
 def health():
     return jsonify(status="ok")

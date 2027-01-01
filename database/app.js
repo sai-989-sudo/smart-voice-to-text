@@ -57,7 +57,7 @@ const Patient = mongoose.model(
 
 const app = express();
 app.use(cors({ origin: [/^http:\/\/(localhost|127\.0\.0\.1):\d+$/] }));
-app.use(express.json());
+app.use(express.json({ limit: "2mb" })); // a long dictation is more than the usual 100 KB
 
 app.get("/health", (req, res) => res.json({ status: "ok" }));
 

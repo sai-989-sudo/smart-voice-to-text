@@ -52,6 +52,11 @@ def test_bad_requests_get_clear_errors(client):
     assert r.status_code == 422 and "audio" in r.json["error"]
 
 
+def test_a_file_that_is_too_large_says_so(client):
+    response = upload(client, bytes(26 * 1024 * 1024))
+    assert response.status_code == 413 and "25 MB" in response.get_json()["error"]
+
+
 def test_silence_is_rejected(client):
     buffer = io.BytesIO()
     with wave.open(buffer, "wb") as w:

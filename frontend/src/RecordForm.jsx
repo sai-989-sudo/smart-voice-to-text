@@ -1,13 +1,13 @@
 import { useState } from "react";
 
-const LISTS = {
+export const LISTS = {
   symptoms: "Symptoms",
   uncertain_symptoms: "Not certain",
   denied_symptoms: "Symptoms denied",
   past_symptoms: "In the past",
   family_history: "Family history",
 };
-const STATUSES = {
+export const STATUSES = {
   plan: "Prescribed",
   current: "Already takes",
   stopped: "Stopped",

@@ -53,3 +53,9 @@ test("rejects bad input with a clear message", async () => {
   }
   assert.equal((await fetch(`${base}/nope`, { method: "DELETE" })).status, 400);
 });
+
+test("saves a very long dictation", async () => {
+  const res = await post(JSON.stringify({ name: "Long", transcript: "word ".repeat(30000) }));
+  assert.equal(res.status, 201);
+  await fetch(`${base}/${(await res.json())._id}`, { method: "DELETE" });
+});
