@@ -5,6 +5,7 @@ python evaluation/evaluate_visits.py --visits 2   a quick look
 Transcripts are kept in data/heard/, so a second run only scores.
 """
 import argparse
+import re
 import sys
 import time
 from collections import Counter
@@ -63,13 +64,17 @@ def main():
     if not files or files[0].stat().st_size < 1000:
         raise SystemExit("Run ./evaluation/get_data.sh --audio first.")
     strict, strict_total = Counter(), Counter()
+    unclear = work = minutes = 0
     total, wrong, names, heard_names, invented, swaps, missed = Counter(), Counter(), Counter(), Counter(), Counter(), Counter(), Counter()
     for audio in files:
         role = audio.stem.split("_")[-1]
-        said = " ".join(text for _, text in _textgrid(root / "transcripts" / f"{audio.stem}.TextGrid"))
+        typed = root / "transcripts" / f"{audio.stem}.TextGrid"
+        said = " ".join(text for _, text in _textgrid(typed))
+        unclear += len(re.findall(r"<UNIN/>|<INAUDIBLE_SPEECH/>", typed.read_text(encoding="utf-8")))
         heard, seconds = hear(audio)
         if seconds:
             print(f"{audio.stem}: {seconds:.0f} s of work", flush=True)
+            work, minutes = work + seconds, minutes + len(speech.load_audio(str(audio))) / speech.SAMPLE_RATE / 60
         a, b = spoken(said), spoken(heard)
         total[role] += len(a)
         wrong[role] += word_errors(a, b)
@@ -90,7 +95,10 @@ def main():
     print(f"  both     words wrong {sum(wrong.values()) / sum(total.values()):.1%}   medicines heard "
           f"{sum(heard_names.values())} of {sum(names.values())} ({sum(heard_names.values()) / max(1, sum(names.values())):.0%})")
     print(f"  counting every spelling and filler word: words wrong {sum(strict.values()) / sum(strict_total.values()):.1%}")
-    print(f"  medicines heard that were not said: {sum(invented.values())}", dict(invented))
+    print(f"  places the typists could not make out: {unclear}")
+    if minutes:
+        print(f"  seconds of work for one minute of audio: {work / minutes:.1f}")
+    print(f"  medicines heard that are not in that recording's transcript: {sum(invented.values())}", dict(invented))
     print("  medicines missed:", dict(missed))
     print("  most common mishearings:")
     for (said, heard), n in swaps.most_common(10):

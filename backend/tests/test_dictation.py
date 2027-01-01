@@ -446,6 +446,11 @@ def test_count_or_strength_is_asked(text):  # two tablets of 50 mg, or 250 mg?
     ("Prescribed tramadol 50 mg, no, cancel that, prescribed paracetamol 500 mg.", {"tramadol": "retracted", "paracetamol": "plan"}),
     ("Start atorvastatin 20 mg, hold off on that, give rosuvastatin 10 mg.", {"atorvastatin": "retracted", "rosuvastatin": "plan"}),
     ("Start atorvastatin 20 mg and ramipril 5 mg. Cancel that ramipril.", {"atorvastatin": "plan", "ramipril": "retracted"}),
+    ("Start Augmentin 625 twice a day, no, scratch that, azithromycin 500 mg once a day.",
+     {"augmentin": "retracted", "azithromycin": "plan"}),
+    ("Start Augmentin 625 twice a day, no, scratch that, switch to azithromycin 500 mg.",
+     {"augmentin": "retracted", "azithromycin": "plan"}),
+    ("Start atorvastatin 20 mg, never mind the ramipril.", {"atorvastatin": "plan", "ramipril": "retracted"}),
     ("Let's not start atorvastatin.", {"atorvastatin": "retracted"}),
 ])
 def test_taking_back_in_one_breath(text, want):

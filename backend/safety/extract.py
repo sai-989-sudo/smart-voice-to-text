@@ -425,7 +425,7 @@ def find_mentions(text: str, lex: Lexicon | None = None, note: bool = False,
             if m.status == "mentioned" and re.fullmatch(r"\s*(?:,|,?\s*and|or)\s*", text[m.end:nxt.start]) and any(
                     AFTER.search(" " + cue) for cue in nxt.cues):
                 m.status, m.cues = nxt.status, nxt.cues
-    _apply_retractions(mentions, toks)
+    _apply_retractions(mentions, toks, text)
     return mentions
 
 
@@ -474,10 +474,10 @@ PRONOUN_OR_TIME = re.compile(r"^(on (that|it|this|those|starting)|for now|for ri
 
 POINTS_BACK = ("scratch that", "never mind", "nevermind", "strike that", "i take that back", "cancel that", "ignore that",
                "remove that")
-NEW_ORDER = re.compile(r"\b(start|started|prescribed?|prescribing|give|given|gave|use|try|put|take|let's|we'll|i'll)\b")
+NEW_ORDER = re.compile(r"\b(start|started|prescribed?|prescribing|give|given|gave|use|try|put|take|switch|change|continue|go with|let's|we'll|i'll)\b")
 
 
-def _apply_retractions(mentions: list[Mention], toks):
+def _apply_retractions(mentions: list[Mention], toks, said: str):
     """A clinician proposes a drug, then takes it back.
 
     'let's start you on metformin. actually, let's hold off on that.'  -> metformin retracted
@@ -521,7 +521,8 @@ def _apply_retractions(mentions: list[Mention], toks):
                 tail = " ".join(words[cue_tok - idxs[0]:cue_tok - idxs[0] + 4])
                 direct = [m for m in by_sent.get(s, []) if 0 <= start_tok[id(m)] - cue_tok <= 3]
                 points_back = cue in POINTS_BACK or re.match(r"(on )?(that|it|this)\b", tail)
-                if direct and points_back and NEW_ORDER.search(" ".join(words[cue_tok - idxs[0]:start_tok[id(direct[0])] - idxs[0]])):
+                gap = said[toks[cue_tok - 1]["e"]:direct[0].start].lower() if direct else ""
+                if points_back and ("," in gap or NEW_ORDER.search(gap)):
                     direct = []  # "start A, no, scratch that, prescribed B" in one breath takes back A, not B
                 if direct:
                     target = direct[0]

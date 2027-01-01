@@ -104,6 +104,10 @@ def statuses(text):
     ("He has back pain. He is allergic to penicillin.", {"back pain": "present"}),
     # the speech model often writes one long sentence with commas
     ("No weight loss, an uncle had colon cancer.", {"weight loss": "denied", "uncle: colon cancer": "family"}),
+    ("No weight loss, his elder brother has colon cancer.", {"weight loss": "denied", "brother: colon cancer": "family"}),
+    ("No weight loss, breast cancer in her maternal aunt.", {"weight loss": "denied", "aunt: breast cancer": "family"}),
+    ("No diabetes, hypertension or cancer in the family.", {}),
+    ("No diabetes, no cancer in her aunt.", {"diabetes": "denied"}),
     ("No cancer in his father, mother or brother.", {}),
     ("His father has no diabetes.", {}),
     ("No history of diabetes or hypertension.", {"diabetes": "denied", "hypertension": "denied"}),

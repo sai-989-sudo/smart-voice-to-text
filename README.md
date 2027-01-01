@@ -75,13 +75,20 @@ recordings are a single brand name, which is harder than a full sentence. This c
 | Words wrong | 9.1% | 14.0% | 11.1% |
 | Medicines heard | 61 of 74 | 46 of 68 | 107 of 142 (75%) |
 
-Six medicines were heard that nobody said. Counting "um" and other spellings, such as "ok" for "okay", 16.8% of words differ.
-The most common differences: the → a (22), 's → is (19), ten → 10 (14), a → the (14), yep → yeah (13), k → okay (10),
+Work for one minute of audio on an M1 Mac: 4.7 s.
+
+Do not compare this table with the one above. There, every "um" and every spelling, such as "ok" for "okay", counts as a
+mistake. Counted that way, 16.8% of the words in these visits are wrong, against 13.8% above. Medicines are matched
+differently too. The first scoring gave 13.8% and 101 of 142, before spellings and "thyroxine" for levothyroxine were treated fairly.
+
+Six medicines were heard that are not in that recording's transcript. The most common differences: the → a (22), 's → is (19), ten → 10 (14), a → the (14), yep → yeah (13), k → okay (10),
 a and e → ae (9), fit and → fitting (8), you → we (8), it's → is (8). None of them is a medicine, so a good word score can
 hide a wrong medicine: ibuprofen was missed 6 times, and lisinopril and clindamycin 3 times each.
 
 **What this does not show.** The visits are acted, in Britain, with mostly common medicines and one speaker for each
-recording. Typists marked about 1,900 places as unclear, and words heard there count as wrong. Finished records were not scored.
+recording. The 142 medicines are those the app's own rules find in the typed transcript, so one the rules do not know is never
+counted as missed. In 2,173 places the typists could not make out the words, and anything heard there counts as wrong.
+Finished records were not scored.
 
 ### Finished records, from speech
 

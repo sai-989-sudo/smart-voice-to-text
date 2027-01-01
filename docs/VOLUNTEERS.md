@@ -1,6 +1,7 @@
 # Testing with real voices
 
 The app needs at least three people to read the 20 invented cases below. It takes each person about ten minutes.
+Include people with Indian accents, and a mix of ages if you can.
 
 ## For each person
 
@@ -24,11 +25,15 @@ person answers a question. **Only the name wrong**: nothing asks about a mishear
 
 Run it once and publish that first result, even if it is disappointing.
 
+**What the score means.** It shows how much is lost between typing and speaking. It is not the accuracy of the app on new cases:
+these 20 were used while building it, and were chosen because they come out right when typed. "Wrong but asked" means that some
+question blocked saving. The question may be about something else than the mistake.
+
 ## Permission text
 
 > I agree to read invented patient cases aloud for a student project called Voice to Case. My recordings will be used only to
 > measure how well the app understands speech. They stay on the project owner's computer and will not be published or
-> shared. Only scores are published, without my name. I can ask for my recordings to be deleted at any time.
+> shared unless I say yes below. Only scores are published, without my name. I can ask for my recordings to be deleted at any time.
 >
 > I am 18 or older.
 >

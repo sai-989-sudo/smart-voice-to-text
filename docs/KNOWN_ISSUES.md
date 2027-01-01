@@ -28,6 +28,7 @@ follow fixed wording, so an unusual way of saying something can still be recorde
 | Her mother has diabetes. She also has asthma | Patient has asthma | Ask who "she" is |
 | Ankle swelling | "Swelling" | Keep the place |
 | Pain behind the eyes | "Pain" | Keep the place |
+| No diabetes, hypertension in his mother | Diabetes denied, mother has hypertension | Ask, because it can mean two things |
 | No family history of diabetes | Nothing recorded | Say that it was asked |
 
 - A condition mentioned only as a possibility ("come back if there is fever") is left out without a note. The transcript
@@ -46,7 +47,7 @@ follow fixed wording, so an unusual way of saying something can still be recorde
   way were fixed first, so this is a trial of the kit and not a fair score.
 - Nothing asks about a misheard patient name ("Leela Nambiar" became "Lila Numbiar").
 - The speech model often writes commas instead of full stops. Rules tested only on typed sentences can fail on that. One did:
-  "Augmentin, no, scratch that, prescribed azithromycin" took back azithromycin. It is fixed.
+  "Augmentin, no, scratch that, prescribed azithromycin" took back azithromycin. That wording and a few like it are fixed; others may not be.
 - The suggested names can all be wrong. In 105 short real recordings with a misheard medicine from the list, the right
   name was among the three suggestions 60 times. The order was tuned on the same recordings, so expect less.
 - When a misheard medicine is added from a question, its dose is filled in but "once daily" and "for five days" are not.

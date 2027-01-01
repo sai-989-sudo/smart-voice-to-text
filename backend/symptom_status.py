@@ -176,12 +176,14 @@ def status_of(text, start, end):
         return None, None
 
     relative = relative_before(before)
-    if not relative and (match := _IN_FAMILY.search(after)):
+    # "No weight loss, cancer in her aunt": two statements. "No diabetes or cancer in the family": one
+    two = re.search(r"\bno\s+[^.;]*,", before + symptom + after, re.I) and not re.search(r"\b(?:or|nor)\b", before + after, re.I)
+    if not relative and (match := _IN_FAMILY.search(after)) and not (two and "," in match.group() and _reach(_NO, before)):
         relative = (FAMILY.search(match.group()) or re.search(r"(?:\w+\s+)side", match.group())).group().lower()
     if relative:
         # "No weight loss, an uncle had cancer": what was denied before the comma is not about the uncle
         own = re.search(rf"[,;]\s*(?:and\s+|but\s+)?(?:\w+\s+)?{_RELATIVE}\s+(?:has|have|had|is|was|got)\b[^,;]*$", before, re.I)
-        return (None, None) if _reach(_NO, own.group() if own else before) or _NO_ONE.search(_latest(before)) else ("family", relative)
+        return (None, None) if _reach(_NO, own.group() if own else before.rpartition(",")[2] if two else before) or _NO_ONE.search(_latest(before)) else ("family", relative)
     if _NO_ONE.search(_latest(before)):
         return None, None
 
