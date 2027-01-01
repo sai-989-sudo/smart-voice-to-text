@@ -41,6 +41,9 @@ has other people and other sentences. Its speech score was taken once for each m
 times while the spaCy model was retrained, so a new text score needs new data. The speaker column holds email addresses:
 never print or publish it.
 
+The PriMock57 recordings have been scored once with the present speech model. To choose a better one, read the mistakes of days 1
+and 2 only, and keep days 3 to 5 for the final score. `docs/VOLUNTEERS.md` covers recordings made by volunteers.
+
 1. Write the new cases and their correct answers **before** the code.
 2. Commit them, so the date proves the order.
 3. Build. Do not run the new cases while building.

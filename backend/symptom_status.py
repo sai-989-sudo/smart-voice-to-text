@@ -179,7 +179,9 @@ def status_of(text, start, end):
     if not relative and (match := _IN_FAMILY.search(after)):
         relative = (FAMILY.search(match.group()) or re.search(r"(?:\w+\s+)side", match.group())).group().lower()
     if relative:
-        return (None, None) if _reach(_NO, before) or _NO_ONE.search(_latest(before)) else ("family", relative)
+        # "No weight loss, an uncle had cancer": what was denied before the comma is not about the uncle
+        own = re.search(rf"[,;]\s*(?:and\s+|but\s+)?(?:\w+\s+)?{_RELATIVE}\s+(?:has|have|had|is|was|got)\b[^,;]*$", before, re.I)
+        return (None, None) if _reach(_NO, own.group() if own else before) or _NO_ONE.search(_latest(before)) else ("family", relative)
     if _NO_ONE.search(_latest(before)):
         return None, None
 

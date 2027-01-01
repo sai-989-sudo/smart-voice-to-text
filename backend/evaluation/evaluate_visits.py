@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).parents[1]), str(Path(__file__).parent)]
 import speech
 from drug_names import correct_medicines
-from evaluate_audio import found, word_errors, words
+from evaluate_audio import word_errors, words
 from safety.extract import find_mentions
 from safety.lexicon import load
 from safety_eval import _textgrid
@@ -24,8 +24,13 @@ DATA = Path(__file__).parents[1] / "data"
 FILLERS = {"um", "uh", "er", "erm", "ah", "hmm", "mm", "mmm", "mhm", "uhm"}
 
 
+# The same words written another way: "ok" and "okay" are not a mishearing
+SAME = {"ok": "okay", "ohh": "oh", "alright": "all right", "gonna": "going to", "wanna": "want to", "gotta": "got to",
+        "kinda": "kind of", "cause": "because", "cos": "because", "dr": "doctor", "diarrhea": "diarrhoea"}
+
+
 def spoken(text):
-    return [w for w in words(text) if w not in FILLERS]
+    return " ".join(SAME.get(w, w) for w in words(text) if w not in FILLERS).split()
 
 
 def mishearings(said, heard):
@@ -57,6 +62,7 @@ def main():
     files = sorted((root / "audio").glob("*.wav"))[: args.visits * 2]
     if not files or files[0].stat().st_size < 1000:
         raise SystemExit("Run ./evaluation/get_data.sh --audio first.")
+    strict, strict_total = Counter(), Counter()
     total, wrong, names, heard_names, invented, swaps, missed = Counter(), Counter(), Counter(), Counter(), Counter(), Counter(), Counter()
     for audio in files:
         role = audio.stem.split("_")[-1]
@@ -70,16 +76,20 @@ def main():
         swaps.update(mishearings(a, b))
         fixed = correct_medicines(heard)[0]
         drugs = {m.drug for m in find_mentions(said, lexicon)}
-        got = {d for d in drugs if found({"".join(words(d))}, fixed)}
+        heard_drugs = {m.drug for m in find_mentions(fixed, lexicon)}  # "thyroxine" counts as levothyroxine on both sides
+        got = drugs & heard_drugs
         names[role] += len(drugs)
         heard_names[role] += len(got)
         missed.update(drugs - got)
-        invented.update({m.drug for m in find_mentions(fixed, lexicon)} - drugs)
+        invented.update(heard_drugs - drugs)
+        strict[role] += word_errors(words(said), words(heard))
+        strict_total[role] += len(words(said))
     print(f"{args.model}: {len(files) // 2} visits, {sum(total.values())} words")
     for role in total:
         print(f"  {role:8} words wrong {wrong[role] / total[role]:.1%}   medicines heard {heard_names[role]} of {names[role]}")
     print(f"  both     words wrong {sum(wrong.values()) / sum(total.values()):.1%}   medicines heard "
           f"{sum(heard_names.values())} of {sum(names.values())} ({sum(heard_names.values()) / max(1, sum(names.values())):.0%})")
+    print(f"  counting every spelling and filler word: words wrong {sum(strict.values()) / sum(strict_total.values()):.1%}")
     print(f"  medicines heard that were not said: {sum(invented.values())}", dict(invented))
     print("  medicines missed:", dict(missed))
     print("  most common mishearings:")

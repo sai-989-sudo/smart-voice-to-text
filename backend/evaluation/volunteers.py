@@ -33,13 +33,16 @@ def mistakes(case, text):
 
 
 def result(case, heard):
-    """("right", "asked" or "silent", what was wrong). "asked": wrong, but saving is blocked until a person answers."""
+    """("right", "asked", "name" or "silent", what was wrong). "asked": wrong, but saving is blocked until a person answers.
+    "name": only the patient's name is wrong, and nothing asks about it."""
     fixed, corrections = correct_medicines(heard)
     if not (wrong := mistakes(case, fixed)):
         return "right", []
     # the case may expect a question of its own ("allergy"); only an extra one points at the mishearing
     asked = [c["code"] for c in analyse(fixed, corrections)[1] if c["severity"] == "high"]
-    return "asked" if set(asked) - set(case.get("warnings", [])) else "silent", wrong
+    if set(asked) - set(case.get("warnings", [])):
+        return "asked", wrong
+    return "name" if all(w.startswith("name: ") for w in wrong) else "silent", wrong
 
 
 def main():
@@ -70,7 +73,7 @@ def main():
                 print("        ", line)
     print(f"\n{len(files)} recordings, {len(people)} people, words wrong {errors / total:.1%}")
     for person, n in [*people.items(), ("everyone", sum(people.values(), Counter()))]:
-        print(f"  {person:10} right {n['right']}   wrong but asked {n['asked']}   wrong and silent {n['silent']}")
+        print(f"  {person:10} right {n['right']}   wrong but asked {n['asked']}   only the name wrong {n['name']}   wrong and silent {n['silent']}")
 
 
 if __name__ == "__main__":

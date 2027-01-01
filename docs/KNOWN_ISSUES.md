@@ -41,6 +41,12 @@ follow fixed wording, so an unusual way of saying something can still be recorde
 - On the same 91 computer recordings Parakeet gave 43 right records, 48 with at least one question, and none wrong
   with no question at all. The question is not always about the mistake: "400" heard as "for 100" was asked about by name only.
   Real voices are harder, and finished records have not been scored on them.
+- Three computer voices read the 20 volunteer cases, 60 recordings. 29 records were right, 15 wrong with a question, 11 had only
+  the patient's name wrong, and 5 were wrong with no question ("loose motions" heard as "lose motions"). Two mistakes found this
+  way were fixed first, so this is a trial of the kit and not a fair score.
+- Nothing asks about a misheard patient name ("Leela Nambiar" became "Lila Numbiar").
+- The speech model often writes commas instead of full stops. Rules tested only on typed sentences can fail on that. One did:
+  "Augmentin, no, scratch that, prescribed azithromycin" took back azithromycin. It is fixed.
 - The suggested names can all be wrong. In 105 short real recordings with a misheard medicine from the list, the right
   name was among the three suggestions 60 times. The order was tuned on the same recordings, so expect less.
 - When a misheard medicine is added from a question, its dose is filled in but "once daily" and "for five days" are not.

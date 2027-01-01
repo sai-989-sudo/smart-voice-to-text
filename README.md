@@ -65,6 +65,29 @@ to choose the model (`python evaluation/evaluate_audio.py`, and `--model sherpa-
 **What this does not show.** About half of the medicine names are still misheard, so every medicine must be checked. Many
 recordings are a single brand name, which is harder than a full sentence. This counts words, not finished records.
 
+### Speech, on long natural visits
+
+57 acted visits from PriMock57, each with the doctor and the patient recorded apart: 114 recordings and about 85,000 words
+(`python evaluation/evaluate_visits.py`):
+
+| | Doctors | Patients | Both |
+|---|---|---|---|
+| Words wrong | 9.1% | 14.0% | 11.1% |
+| Medicines heard | 61 of 74 | 46 of 68 | 107 of 142 (75%) |
+
+Six medicines were heard that nobody said. Counting "um" and other spellings, such as "ok" for "okay", 16.8% of words differ.
+The most common differences: the → a (22), 's → is (19), ten → 10 (14), a → the (14), yep → yeah (13), k → okay (10),
+a and e → ae (9), fit and → fitting (8), you → we (8), it's → is (8). None of them is a medicine, so a good word score can
+hide a wrong medicine: ibuprofen was missed 6 times, and lisinopril and clindamycin 3 times each.
+
+**What this does not show.** The visits are acted, in Britain, with mostly common medicines and one speaker for each
+recording. Typists marked about 1,900 places as unclear, and words heard there count as wrong. Finished records were not scored.
+
+### Finished records, from speech
+
+`python evaluation/volunteers.py` scores the whole record when people read 20 invented cases aloud
+([how to take part](docs/VOLUNTEERS.md)). **No person has read them yet**, so there is no result to publish.
+
 ### Symptoms and the person, on new dictations
 
 48 dictations, each with every symptom's status, were written before the milestone 2 code and run once when it was

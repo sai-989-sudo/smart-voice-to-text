@@ -472,6 +472,11 @@ PRONOUN_OR_TIME = re.compile(r"^(on (that|it|this|those|starting)|for now|for ri
                              r"(start|do|use|give|try|go with|prescribe) (that|it|this|those|them)\b|$)")
 
 
+POINTS_BACK = ("scratch that", "never mind", "nevermind", "strike that", "i take that back", "cancel that", "ignore that",
+               "remove that")
+NEW_ORDER = re.compile(r"\b(start|started|prescribed?|prescribing|give|given|gave|use|try|put|take|let's|we'll|i'll)\b")
+
+
 def _apply_retractions(mentions: list[Mention], toks):
     """A clinician proposes a drug, then takes it back.
 
@@ -515,11 +520,12 @@ def _apply_retractions(mentions: list[Mention], toks):
                 cue_tok = idxs[0] + len(text[:hit.start()].split()) + len(cue.split())
                 tail = " ".join(words[cue_tok - idxs[0]:cue_tok - idxs[0] + 4])
                 direct = [m for m in by_sent.get(s, []) if 0 <= start_tok[id(m)] - cue_tok <= 3]
+                points_back = cue in POINTS_BACK or re.match(r"(on )?(that|it|this)\b", tail)
+                if direct and points_back and NEW_ORDER.search(" ".join(words[cue_tok - idxs[0]:start_tok[id(direct[0])] - idxs[0]])):
+                    direct = []  # "start A, no, scratch that, prescribed B" in one breath takes back A, not B
                 if direct:
                     target = direct[0]
-                elif PRONOUN_OR_TIME.search(tail) or cue in ("scratch that", "never mind", "nevermind", "strike that",
-                                                            "i take that back", "cancel that", "ignore that",
-                                                            "remove that"):
+                elif PRONOUN_OR_TIME.search(tail) or cue in POINTS_BACK:
                     cands = prev_doctor_drugs(s, cue_tok)
                     if not cands:
                         continue

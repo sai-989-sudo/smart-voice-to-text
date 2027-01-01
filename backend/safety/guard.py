@@ -21,7 +21,7 @@ from rapidfuzz.distance import Levenshtein
 from wordfreq import zipf_frequency
 
 from .dictation import ALLERGY_HINT, NO_ALLERGY, status_of
-from .extract import Mention, active_plan, find_mentions, is_dictation, spoken_name, _tokens, _words_number
+from .extract import POINTS_BACK, Mention, active_plan, find_mentions, is_dictation, spoken_name, _tokens, _words_number
 from .lexicon import Lexicon, load
 
 SEVERITY = {"high": 3, "medium": 2, "low": 1}
@@ -280,8 +280,8 @@ def unrecognised_words(text: str, mentions: list[Mention]) -> list[tuple[str, st
             elif _LIST_ENDS.search(words):
                 listing = False
             dose = _DOSE.search(words)
-            if not listing and not dose:
-                continue
+            if not listing and not dose or re.sub(r"^no\s+", "", words.strip(" ,").lower()) in POINTS_BACK:
+                continue  # "..., no, cancel that, ..." is not a medicine
             name = words[:dose.start()] if dose else _DETAILS.split(words)[0]
             unusual = [w for w in re.findall(r"[a-z][a-z'-]+", name.lower()) if w not in _ORDINARY]
             words = words[:dose.end()] if dose else name  # the dose is shown too, so it is not lost

@@ -2,6 +2,10 @@
 
 One short entry for each lasting choice. Add new ones at the top.
 
+**2027-01-01. Long speech is scored with spelling differences removed, and the stricter number beside it.** "Ok" for "okay" was the most
+common "mistake". Medicines are counted with the same rules on both sides, because "thyroxine" was first counted as missed
+when it was heard. Both changes were made after seeing the first scores (13.8% of words, 101 of 142 medicines).
+
 **2027-01-01. A condition has a status, decided by rules.** Present, not certain, denied, past or a relative's. Rules can be
 explained and tested, as for medicines. A condition that is only a possibility is not recorded.
 

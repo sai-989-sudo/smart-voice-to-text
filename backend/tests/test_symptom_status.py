@@ -102,6 +102,10 @@ def statuses(text):
     ("Any vomiting? Yes, twice, and my brother has asthma.", {"vomiting": "present", "brother: asthma": "family"}),
     ("He had asthma as a child but has been free of it since school.", {"asthma": "past"}),
     ("He has back pain. He is allergic to penicillin.", {"back pain": "present"}),
+    # the speech model often writes one long sentence with commas
+    ("No weight loss, an uncle had colon cancer.", {"weight loss": "denied", "uncle: colon cancer": "family"}),
+    ("No cancer in his father, mother or brother.", {}),
+    ("His father has no diabetes.", {}),
     ("No history of diabetes or hypertension.", {"diabetes": "denied", "hypertension": "denied"}),
 ])
 def test_status(text, want):

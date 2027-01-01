@@ -438,3 +438,16 @@ def test_strength_before_tablets_of():
 @pytest.mark.parametrize("text", ["Take two fifty mg tablets of metoprolol daily.", "Start metoprolol one fifty mg tablet daily."])
 def test_count_or_strength_is_asked(text):  # two tablets of 50 mg, or 250 mg?
     assert "dose_unclear" in high(text)
+
+
+@pytest.mark.parametrize("text, want", [  # the speech model often writes one long sentence with commas
+    ("Start Augmentin 625 twice a day, no, scratch that, prescribed azithromycin 500 mg once a day.",
+     {"augmentin": "retracted", "azithromycin": "plan"}),
+    ("Prescribed tramadol 50 mg, no, cancel that, prescribed paracetamol 500 mg.", {"tramadol": "retracted", "paracetamol": "plan"}),
+    ("Start atorvastatin 20 mg, hold off on that, give rosuvastatin 10 mg.", {"atorvastatin": "retracted", "rosuvastatin": "plan"}),
+    ("Start atorvastatin 20 mg and ramipril 5 mg. Cancel that ramipril.", {"atorvastatin": "plan", "ramipril": "retracted"}),
+    ("Let's not start atorvastatin.", {"atorvastatin": "retracted"}),
+])
+def test_taking_back_in_one_breath(text, want):
+    from safety import analyse_visit
+    assert {m["drug"].rstrip("0123456789. "): m["status"] for m in analyse_visit(text)["medications"]} == want
