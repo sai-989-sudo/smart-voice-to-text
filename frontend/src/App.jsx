@@ -114,20 +114,27 @@ export default function App() {
       <main className={result ? "checking" : undefined}>
         <section aria-label="Dictation" className="dictation">
           <h2>Dictation</h2>
-          <button
-            className={recorder.recording ? "record live" : "record"}
-            disabled={busy}
-            onClick={async () => {
-              if (recorder.recording) return recorder.stop();
-              if (!mayReplace()) return;
-              setLive("");
-              if (!(await recorder.start())) return; // the record on the page stays when the microphone fails
-              setResult(null);
-              setSavedName("");
-            }}
-          >
-            {recorder.recording ? `Stop (${clock(recorder.seconds)})` : "Start recording"}
-          </button>
+          {/* two buttons, so that a double click on Start cannot also stop the recording */}
+          <div className="record">
+            <button
+              disabled={busy || recorder.recording}
+              onClick={async () => {
+                if (!mayReplace()) return;
+                setLive("");
+                if (!(await recorder.start())) return; // the record on the page stays when the microphone fails
+                setResult(null);
+                setSavedName("");
+              }}
+            >
+              Start recording
+            </button>
+            <button className="stop" disabled={!recorder.recording} onClick={recorder.stop}>
+              {recorder.recording ? `Stop (${clock(recorder.seconds)})` : "Stop"}
+            </button>
+          </div>
+          <p className="mic" role="status">
+            {recorder.recording ? "The microphone is on." : "The microphone is off. It turns on only when you press Start recording."}
+          </p>
           <div className="alternatives">
             <label className="link">
               Choose an audio file

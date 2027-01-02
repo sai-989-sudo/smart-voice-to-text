@@ -142,16 +142,25 @@ test("a record that is not saved is replaced only after asking", async () => {
   expect(screen.getByDisplayValue("Edited")).toBeTruthy();
 });
 
-test("a double click opens one microphone", async () => {
+test("recording starts and stops only with its own button", async () => {
   vi.stubGlobal("fetch", async () => reply([]));
   const getUserMedia = vi.fn(async () => ({ getTracks: () => [] }));
+  const stop = vi.fn();
   vi.stubGlobal("navigator", { mediaDevices: { getUserMedia } });
-  vi.stubGlobal("MediaRecorder", class { start() {} });
+  vi.stubGlobal("MediaRecorder", class { start() {} stop() { stop(); } });
   render(<App />);
+  await screen.findByText("No records saved yet.");
+  expect(screen.getByRole("button", { name: "Stop" }).disabled).toBe(true);
+  expect(getUserMedia).not.toHaveBeenCalled();
   click("Start recording");
-  click("Start recording");
-  await screen.findByRole("button", { name: /Stop/ });
+  click("Start recording"); // a double click opens one microphone
+  const stopButton = await screen.findByRole("button", { name: /Stop \(/ });
+  click("Start recording"); // and a late second click does not stop it
   expect(getUserMedia).toHaveBeenCalledTimes(1);
+  expect(stop).not.toHaveBeenCalled();
+  expect(screen.getByText("The microphone is on.")).toBeTruthy();
+  fireEvent.click(stopButton);
+  expect(stop).toHaveBeenCalledTimes(1);
 });
 
 test("a heard name must be confirmed or corrected, and bad sound is shown first", async () => {
@@ -235,7 +244,7 @@ test("the old record goes only when a new recording has really started", async (
   await screen.findByText(/microphone could not be used/);
   expect(screen.getByDisplayValue("John Smith")).toBeTruthy();
   click("Start recording");
-  await screen.findByRole("button", { name: /Stop/ });
+  await screen.findByRole("button", { name: /Stop \(/ });
   expect(screen.queryByDisplayValue("John Smith")).toBe(null);
 });
 
@@ -265,7 +274,7 @@ test("the next patient starts at the first step", async () => {
   vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: async () => ({ getTracks: () => [] }) } });
   vi.stubGlobal("MediaRecorder", class { start() {} });
   click("Start recording");
-  await screen.findByRole("button", { name: /Stop/ });
+  await screen.findByRole("button", { name: /Stop \(/ });
   expect(screen.queryByText("Saved the record for John Smith.")).toBe(null);
   expect(screen.getByText("Speak").getAttribute("aria-current")).toBe("step");
 });
