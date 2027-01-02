@@ -2,6 +2,9 @@
 
 One short entry for each lasting choice. Add new ones at the top.
 
+**2027-01-01. The records service answers only this computer.** Before, another device on the same network could read or delete
+saved records. Using the app from a second device would need a sign-in first.
+
 **2027-01-01. The record says how a fact is known, because the app cannot prove it.** Medicines taken now, before or stopped, and
 allergies, start as "only told". A person changes that after seeing it in writing or in records. An allergy also has room for
 what happened, because many people who say they are allergic to penicillin are not.

@@ -7,7 +7,8 @@ const port = process.env.PORT || 8080;
 
 mongoose
   .connect(url, { serverSelectionTimeoutMS: 5000 })
-  .then(() => app.listen(port, () => console.log(`Database API on http://localhost:${port}`)))
+  // 127.0.0.1: other devices on the network cannot reach the records
+  .then(() => app.listen(port, "127.0.0.1", () => console.log(`Database API on http://localhost:${port}`)))
   .catch((err) => {
     console.error(`Could not reach MongoDB (${err.message}). Is it running? To run without installing it, use: npm run demo`);
     process.exit(1);
