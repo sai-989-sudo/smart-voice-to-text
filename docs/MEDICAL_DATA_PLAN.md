@@ -93,7 +93,7 @@ is for, when to take it, what to stop, and when to come back. The patient then s
 
 ## Order
 
-1. **Medicine facts card.** WHO list and US labels in SQLite, with source and date on every fact. "No trusted information found" when there is none.
+1. **Medicine facts card** ([design](MEDICINE_FACTS.md)). US labels in SQLite, with source and date on every fact. The WHO list follows. "No trusted information found" when there is none.
 2. **Read the medicine photos** and compare them with what was said.
 3. **Patient slip and say-it-back**, in English first, then Hindi and Telugu checked by speakers of each language.
 4. **Linked visits and corrections** to saved records.
