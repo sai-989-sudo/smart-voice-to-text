@@ -1,3 +1,4 @@
+import Photos from "./Photos.jsx";
 import { LISTS, SOURCES, STATUSES } from "./RecordForm.jsx";
 
 // Everything that was saved, to read only
@@ -22,7 +23,9 @@ export default function SavedRecord({ patient }) {
           <li key={i}>
             {STATUSES[m.status]}: {[m.name, m.dose, m.unit, m.frequency, m.duration].filter(Boolean).join(" ")}
             {m.reaction && `, ${m.reaction}`}
+            {m.last_taken !== undefined && `, last taken: ${m.last_taken ?? "not asked"}`}
             {m.source && <small> {SOURCES[m.source]}</small>}
+            {m.photos?.length > 0 && <Photos sources={m.photos.map((id) => `/api/photos/${id}`)} name={m.name} />}
           </li>
         ))}
       </ul>

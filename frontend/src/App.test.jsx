@@ -278,3 +278,42 @@ test("the next patient starts at the first step", async () => {
   expect(screen.queryByText("Saved the record for John Smith.")).toBe(null);
   expect(screen.getByText("Speak").getAttribute("aria-current")).toBe("step");
 });
+
+test("photos and last taken are saved with their medicine, and shown in the saved record", async () => {
+  const before = { ...result };
+  result.checks = [];
+  result.insights = { ...before.insights, medications: [medicine("metformin", "current", 500), medicine("telma", "current", 40)] };
+  vi.stubGlobal("createImageBitmap", async (file) => {
+    if (file.name.endsWith(".heic")) throw new Error("cannot read");
+    return { width: 3200, height: 1600, name: file.name, close() {} };
+  });
+  const sizes = [];
+  let drawn;
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ fillRect() {}, drawImage: (picture, x, y, ...size) => { drawn = picture.name; sizes.push(size); } });
+  vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockImplementation(() => `data:image/jpeg;base64,${drawn}`);
+  const sent = [];
+  const saved = await dictate((medications) => { sent.push(...medications); return []; }, "What was heard");
+  const add = (name, ...files) => fireEvent.change(screen.getByLabelText(`Add photo of ${name}`), { target: { files: files.map((f) => new File(["x"], f)) } });
+
+  add("metformin", "front.jpg", "back.jpg", "phone.heic");
+  expect(saveButton().disabled).toBe(true); // a save now would lose the photos
+  expect(await screen.findByText(/phone.heic could not be opened/)).toBeTruthy();
+  add("telma", "t.jpg");
+  await screen.findByAltText("Photo 1 of telma");
+  click("Remove photo 2 of metformin");
+  add("metformin", "a.jpg", "b.jpg", "c.jpg");
+  expect(await screen.findByText(/Only 2 more could be added/)).toBeTruthy();
+  expect(screen.queryByLabelText("Add photo of metformin")).toBe(null);
+  click("Remove telma");
+  fireEvent.change(screen.getByLabelText("Last taken"), { target: { value: "this morning" } });
+  click("Save record");
+  await screen.findByText("Saved the record for John Smith.");
+  expect(saved[0].medications.map((m) => [m.name, m.last_taken, m.photos])).toEqual([["metformin", "this morning", ["front.jpg", "a.jpg", "b.jpg"]]]);
+  expect(sizes[0]).toEqual([1600, 800]);
+  expect(sent[0].photos).toBe(undefined); // the medicine check needs no pictures
+  click("John Smith");
+  expect(screen.getByAltText("Photo 1 of metformin").getAttribute("src")).toBe("/api/photos/front.jpg");
+  expect(screen.getByText(/last taken: this morning/)).toBeTruthy();
+  vi.restoreAllMocks();
+  Object.assign(result, before);
+});

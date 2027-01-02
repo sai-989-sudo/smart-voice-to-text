@@ -2,6 +2,10 @@
 
 One short entry for each lasting choice. Add new ones at the top.
 
+**2027-01-01. Photos of medicines are kept in the database, apart from the record.** They are deleted with it, and the list of records
+stays fast. Every photo is drawn again as a smaller JPEG, which leaves out the place and time hidden in it. A photo never changes
+"How is it known" by itself: it shows that a pack exists, not that the patient takes it. So "Last taken" is asked.
+
 **2027-01-01. The records service answers only this computer.** Before, another device on the same network could read or delete
 saved records. Using the app from a second device would need a sign-in first.
 

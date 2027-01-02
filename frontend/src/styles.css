@@ -37,7 +37,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .checking .record button:first-child { background: none; color: var(--pen); box-shadow: inset 0 0 0 1px var(--pen); }
 .mic { margin: 10px 0 0; font-size: 0.9rem; }
 .alternatives { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; }
-.link { background: none; color: var(--pen); padding: 4px 0; font-weight: 400; text-decoration: underline; cursor: pointer; }
+.link { background: none; color: var(--pen); padding: 4px 0; font-weight: 400; text-align: left; text-decoration: underline; cursor: pointer; }
 .link input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .link:has(input:disabled) { opacity: 0.5; cursor: default; }
 :focus-visible, .link:focus-within { outline: 3px solid #d98a00; outline-offset: 2px; }
@@ -82,12 +82,18 @@ fieldset.medicine { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14p
 fieldset.medicine.allergy { border-color: var(--red); }
 fieldset.medicine legend { font-weight: 600; padding: 0 6px; }
 fieldset .link, form > .link { justify-self: start; }
+.photos, .opened .photos { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.photos button:not(.link) { display: block; padding: 0; background: none; }
+.photos img { display: block; height: 84px; max-width: 160px; object-fit: contain; border: 1px solid var(--line); border-radius: 8px; }
+.photos .large { width: 100%; }
+.photos .large img { width: auto; max-width: 100%; height: auto; }
+.problem { margin: 4px 0 0; color: var(--red); }
 section.ask { display: grid; gap: 12px; padding: 16px; background: var(--desk); border-radius: 8px; }
 .ask h3 { margin: 0; }
 .finish { padding-top: 12px; border-top: 1px solid var(--line); }
 .finish button { width: 100%; padding: 14px; }
 
-td .link { padding: 0; text-align: left; }
+td .link { padding: 0; }
 /* stays in view while a wide table scrolls sideways on a phone */
 .opened { position: sticky; left: 0; width: min(760px, calc(100vw - 98px)); overflow-wrap: anywhere; }
 .opened dl, .opened dd, .opened p { margin: 0; }

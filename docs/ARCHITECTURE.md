@@ -20,6 +20,7 @@ flowchart LR
 |---|---|
 | `frontend/src/App.jsx` | The page: record, transcript, saved records |
 | `frontend/src/RecordForm.jsx` | The form a person checks |
+| `frontend/src/Photos.jsx` | Medicine photos: makes them smaller and shows them |
 | `frontend/src/Transcript.jsx` | What was heard, with the words of the record highlighted |
 | `frontend/src/useRecorder.js` | The microphone. Hands over the sound every 5 seconds |
 | `frontend/src/SavedRecord.jsx` | A saved record, opened to read |
@@ -36,7 +37,7 @@ flowchart LR
 | `backend/safety/dictation.py` | Decides the status of a medicine in dictation without speaker tags |
 | `backend/safety/guard.py` | The checks, and `audit_note` for comparing a note with a conversation |
 | `backend/safety/teachback.py` | Compares what a patient repeats with the plan |
-| `database/app.js` | Checks and stores records |
+| `database/app.js` | Checks and stores records, and their photos |
 
 ## What `safety/` returns
 

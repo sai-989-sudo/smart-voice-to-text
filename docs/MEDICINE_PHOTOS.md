@@ -1,6 +1,6 @@
 # Design: photos of medicines, step 1 (attach)
 
-Status: waiting for the owner's approval. Nothing is built.
+Status: step 1 is built, and was tried with made-up packs only.
 
 ## Why
 

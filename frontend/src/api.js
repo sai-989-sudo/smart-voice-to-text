@@ -32,7 +32,7 @@ const json = (method, data) => ({
 });
 
 export const checkMedicines = (medications) =>
-  send("/speech/check", json("POST", { medications }), "speech").then((body) => body.checks);
+  send("/speech/check", json("POST", { medications: medications.map(({ photos, ...medicine }) => medicine) }), "speech").then((body) => body.checks);
 export const listPatients = () => send("/api/patients", undefined, "database");
 export const savePatient = (record) => send("/api/patients", json("POST", record), "database");
 export const deletePatient = (id) => send(`/api/patients/${id}`, { method: "DELETE" }, "database");

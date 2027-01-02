@@ -78,6 +78,9 @@ The notes below are from Whisper base, the earlier speech model:
 - They look for fixed words, so a question can be asked although the answer was said in another way, or left out when a word was
   used for something else. "No smoke from the kitchen" counts as an answer about tobacco.
 - "How is it known" is what the person chooses. The app cannot check that they really saw the strip.
+- The app does not read the medicine photos. A photo of the wrong pack, or one that shows a patient's name, is saved without a warning.
+- Chrome cannot open iPhone HEIC photos. They must be sent to this computer as JPEG.
+- Photos cannot be added to a record that is already saved.
 - The highlighting shows words that are in the record. It does not show whether they are in the right list.
 
 ## Safety layer

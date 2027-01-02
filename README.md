@@ -212,6 +212,7 @@ cd frontend && npm test
 - English only. About a third of the medicine names in real recordings are misheard.
 - Terms outside the list depend on the small spaCy model. It sometimes lists a town or a surname as a symptom.
 - It cannot prove what a patient says. It records whether a medicine was only told, seen in writing or found in records.
+- Photos of medicine packs can be added to a record. The app does not read them. A person compares them with what was said.
 - There is no login or encryption. This is a student project, not for real patient data.
 
 The two sample recordings use a synthetic voice and invented patients.

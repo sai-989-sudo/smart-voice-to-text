@@ -70,3 +70,44 @@ test("a record saved before new fields were added still opens", async () => {
   assert.deepEqual([old.name, old.background, old.medications[0].source], ["Old", [], null]);
   await fetch(`${base}/${old._id}`, { method: "DELETE" });
 });
+
+const jpeg = (size = 50) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(size)]).toString("base64");
+const withPhotos = (...photos) => ({ name: "Photo", medications: photos.map((list, i) => ({ name: `m${i}`, status: "current", photos: list })) });
+const stored = () => mongoose.connection.collection("photos").countDocuments();
+const photoUrl = (id) => base.replace("patients", `photos/${id}`);
+
+test("photos are saved beside the record, opened, and deleted with it", async () => {
+  const other = await (await post(JSON.stringify(withPhotos([jpeg()])))).json();
+  const body = withPhotos([jpeg(), jpeg(70)], []);
+  body.medications[0].last_taken = "this morning";
+  const saved = await (await post(JSON.stringify(body))).json();
+  const first = saved.medications[0];
+  assert.deepEqual([first.photos.length, first.last_taken, saved.medications[1].photos], [2, "this morning", []]);
+  const res = await fetch(photoUrl(first.photos[1]));
+  assert.deepEqual([res.headers.get("content-type"), res.headers.get("cache-control")], ["image/jpeg", "no-store"]);
+  assert.equal(Buffer.from(await res.arrayBuffer()).toString("base64"), jpeg(70));
+  await fetch(`${base}/${saved._id}`, { method: "DELETE" });
+  assert.equal((await fetch(photoUrl(first.photos[1]))).status, 404);
+  assert.equal(await stored(), 1); // the other record keeps its photo
+  await fetch(`${base}/${other._id}`, { method: "DELETE" });
+  assert.equal(await stored(), 0);
+});
+
+test("a photo that cannot be kept stops the save and leaves nothing behind", async () => {
+  const bad = {
+    "not a picture": withPhotos([jpeg(), Buffer.from("<svg>").toString("base64")]),
+    "not text": withPhotos([{ $ne: 1 }]),
+    "too large": withPhotos([jpeg(2 * 1024 * 1024)]),
+    "too many for one medicine": withPhotos(Array(4).fill(jpeg())),
+    "too many for the record": withPhotos(...Array(5).fill(Array(3).fill(jpeg()))),
+    "no name": { ...withPhotos([jpeg()]), name: "" },
+  };
+  for (const [reason, body] of Object.entries(bad)) {
+    const res = await post(JSON.stringify(body));
+    assert.equal(res.status, 400, reason);
+    assert.ok((await res.json()).error, reason);
+  }
+  assert.equal((await post(JSON.stringify({ name: "x".repeat(36 * 1024 * 1024) }))).status, 413);
+  assert.equal(await stored(), 0);
+  assert.equal((await (await fetch(base)).json()).length, 0);
+});

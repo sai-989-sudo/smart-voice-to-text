@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Photos, { PHOTOS_ALL, PHOTOS_EACH, shrink } from "./Photos.jsx";
 import { places } from "./Transcript.jsx";
 
 export const LISTS = {
@@ -34,17 +35,18 @@ const heardDose = (text = "") => {
   const [, before, dose = "", unit = ""] = text.match(/(?:^|(\S+)\s+)(\d[\d,]*(?:\.\d+)?)\s*(mg|mcg|g|ml|units)$/i) ?? [];
   return /^(to|or|and|point|-|–|\/)$|^\d/i.test(before) ? {} : { dose: dose.replaceAll(",", ""), unit: unit.toLowerCase() };
 };
-const empty = { dose: "", unit: "", frequency: "", duration: "", reaction: "", source: "told" };
+const empty = { dose: "", unit: "", frequency: "", duration: "", reaction: "", source: "told", photos: [] };
 
 export default function RecordForm({ result, onSave, onShow }) {
   const { insights, transcript, questions = [] } = result;
   const [checks, setChecks] = useState(result.checks);
   const [saving, setSaving] = useState(false);
+  const [adding, setAdding] = useState(0); // photos still being made smaller
   const [answers, setAnswers] = useState({});
   const [name, setName] = useState(insights.name ?? "");
   // `said` keeps the first name, so a question still finds its medicine after the name is edited
   const [rows, setRows] = useState(() =>
-    insights.medications.map((m, id) => ({ source: "told", ...m, id, said: m.name, removed: false })));
+    insights.medications.map((m, id) => ({ source: "told", photos: [], ...m, id, said: m.name, removed: false })));
 
   const change = (id, values) => setRows((all) => all.map((r) => (r.id === id ? { ...r, ...values } : r)));
   const add = (name, status, heard) => {
@@ -52,6 +54,23 @@ export default function RecordForm({ result, onSave, onShow }) {
     setRows([...rows, { ...empty, ...heardDose(heard), id, name, status, removed: false }]);
     return id;
   };
+  async function addPhotos(id, files) {
+    const row = rows.find((r) => r.id === id);
+    const all = rows.reduce((sum, r) => sum + (r.removed ? 0 : r.photos.length), 0);
+    const room = Math.min(PHOTOS_EACH - row.photos.length, PHOTOS_ALL - all);
+    const problems = files.length > room ? [`Only ${room} more could be added: ${PHOTOS_EACH} for a medicine, ${PHOTOS_ALL} for a record.`] : [];
+    setAdding((n) => n + 1);
+    const added = [];
+    for (const file of files.slice(0, room)) {
+      try {
+        added.push(await shrink(file));
+      } catch {
+        problems.push(`${file.name} could not be opened. Use a JPEG or PNG picture.`);
+      }
+    }
+    setRows((now) => now.map((r) => (r.id === id ? { ...r, photos: [...new Set([...r.photos, ...added])], photoProblem: problems.join(" ") } : r)));
+    setAdding((n) => n - 1);
+  }
   const answer = (index, value) => setAnswers((all) => ({ ...all, [index]: value }));
 
   const rowFor = (name) => {
@@ -89,7 +108,7 @@ export default function RecordForm({ result, onSave, onShow }) {
 
   async function submit(event) {
     event.preventDefault();
-    if (open) return;
+    if (open || adding) return;
     const form = new FormData(event.target);
     const hasAllergy = rows.some((r) => r.status === "allergy" && !r.removed);
     const record = {
@@ -97,9 +116,11 @@ export default function RecordForm({ result, onSave, onShow }) {
       age: form.get("age") === "" ? null : Number(form.get("age")),
       gender: form.get("gender") || null,
       transcript,
-      medications: rows.filter((r) => !r.removed).map(({ name, dose, unit, frequency, duration, status, source, reaction }) => ({
+      medications: rows.filter((r) => !r.removed).map(({ name, dose, unit, frequency, duration, status, source, reaction, last_taken, photos }) => ({
         name, dose: dose === "" || dose === null ? null : Number(dose), unit, frequency, duration, status,
         source: TOLD.includes(status) ? source : null, reaction: status === "allergy" ? reaction : undefined,
+        last_taken: status === "current" ? last_taken?.trim() || null : undefined,
+        photos: photos.map((photo) => photo.split(",")[1]), // without "data:image/jpeg;base64"
       })),
       background: [
         // never beside a recorded allergy, which the person can also add by hand
@@ -201,8 +222,12 @@ export default function RecordForm({ result, onSave, onShow }) {
           said. Ask to see the strip, bottle or old prescription, then change “How is it known”.
         </p>
       )}
+      {rows.some((r) => !r.removed) && (
+        <p className="wide hint">Photos stay on this computer. Do not add one that shows a patient’s name.</p>
+      )}
       {rows.filter((r) => !r.removed).map((row) => (
-        <Medicine key={row.id} row={row} onChange={(values) => change(row.id, values)} />
+        <Medicine key={row.id} row={row} busy={adding > 0} onChange={(values) => change(row.id, values)}
+          onPhotos={(files) => addPhotos(row.id, files)} />
       ))}
       <button type="button" className="link wide" onClick={() => add("", "plan")}>Add a medicine</button>
       {extra.length > 0 && (
@@ -220,7 +245,7 @@ export default function RecordForm({ result, onSave, onShow }) {
           Answer {open} {open === 1 ? "item" : "items"} under “Check these first” to save.
         </p>
       )}
-      <button disabled={saving || open > 0} aria-describedby={open ? "blocked" : undefined}>Save record</button>
+      <button disabled={saving || adding > 0 || open > 0} aria-describedby={open ? "blocked" : undefined}>Save record</button>
       </div>
     </form>
   );
@@ -265,7 +290,7 @@ function Missing({ close, onAdd, onDismiss }) {
   );
 }
 
-function Medicine({ row, onChange }) {
+function Medicine({ row, busy, onChange, onPhotos }) {
   const notSaid = [["dose", "dose"], ["frequency", "how often"], ["duration", "how long"]]
     .filter(([key]) => !row[key]).map(([, label]) => label);
   const field = (key, label, props) => (
@@ -292,10 +317,11 @@ function Medicine({ row, onChange }) {
           {field("unit", "Unit")}
           {field("frequency", "How often")}
           {field("duration", "How long")}
+          {row.status === "current" && field("last_taken", "Last taken", { placeholder: "Not asked" })}
         </>
       )}
       {TOLD.includes(row.status) && (
-        <label className={row.status === "allergy" ? undefined : "wide"}>
+        <label className={["allergy", "current"].includes(row.status) ? undefined : "wide"}>
           How is it known
           <select value={row.source} onChange={(e) => onChange({ source: e.target.value })}>
             {Object.entries(SOURCES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -303,6 +329,21 @@ function Medicine({ row, onChange }) {
         </label>
       )}
       {row.status === "plan" && notSaid.length > 0 && <p className="wide hint">Not said: {notSaid.join(", ")}</p>}
+      <div className="wide">
+        <Photos sources={row.photos} name={row.name} onRemove={(src) => onChange({ photos: row.photos.filter((p) => p !== src) })} />
+        {row.photos.length < PHOTOS_EACH && (
+          <label className="link">
+            Add photo
+            <input type="file" accept="image/*" multiple disabled={busy} aria-label={`Add photo of ${row.name || "the medicine"}`}
+              onChange={(e) => {
+                const files = [...e.target.files];
+                e.target.value = "";
+                if (files.length) onPhotos(files);
+              }} />
+          </label>
+        )}
+        {row.photoProblem && <p role="alert" className="problem">{row.photoProblem}</p>}
+      </div>
       <button type="button" className="link" onClick={() => onChange({ removed: true })}>Remove {row.name}</button>
     </fieldset>
   );
