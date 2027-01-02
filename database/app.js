@@ -66,7 +66,7 @@ app.post("/api/patients", async (req, res) => {
 });
 
 app.get("/api/patients", async (req, res) => {
-  res.json(await Patient.find().sort({ createdAt: -1 }).limit(50));
+  res.json(await Patient.find().sort({ createdAt: -1 }));
 });
 
 app.delete("/api/patients/:id", async (req, res) => {

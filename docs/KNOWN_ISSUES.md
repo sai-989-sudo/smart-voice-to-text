@@ -78,6 +78,6 @@ The notes below are from Whisper base, the earlier speech model:
 
 ## Before anyone else uses it
 
-- Records are deleted when the app stops, unless it uses your own MongoDB (README.md). The page does not say so.
+- Saved records stay in `database/records` without encryption. Anyone who can use this account on the computer can read them.
 - A saved record can be read but not changed.
 - There is no sign-in and no encryption. Records are readable by anyone who can reach the database.

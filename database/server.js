@@ -9,6 +9,6 @@ mongoose
   .connect(url, { serverSelectionTimeoutMS: 5000 })
   .then(() => app.listen(port, () => console.log(`Database API on http://localhost:${port}`)))
   .catch((err) => {
-    console.error(`Could not reach MongoDB (${err.message}). Is it running? For a trial run without installing it, use: npm run demo`);
+    console.error(`Could not reach MongoDB (${err.message}). Is it running? To run without installing it, use: npm run demo`);
     process.exit(1);
   });

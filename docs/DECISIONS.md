@@ -2,6 +2,10 @@
 
 One short entry for each lasting choice. Add new ones at the top.
 
+**2027-01-01. Records are kept by default, in `database/records`.** They used to be deleted when the app stopped, which a person who
+pressed Save would not expect. The app still starts its own MongoDB, so there is nothing to install. This replaces the
+temporary database of 2026-12-29.
+
 **2027-01-01. Long speech is scored with spelling differences removed, and the stricter number beside it.** "Ok" for "okay" was the most
 common "mistake". Medicines are counted with the same rules on both sides, because "thyroxine" was first counted as missed
 when it was heard. Both changes were made after seeing the first scores (13.8% of words, 101 of 142 medicines).

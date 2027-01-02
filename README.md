@@ -28,9 +28,10 @@ You need Python 3.10 to 3.14 and Node.js 22. MongoDB does not have to be install
 ```
 
 Open <http://localhost:3000> and choose **Start recording**, or **Use the sample**. The first start takes a few minutes
-because it downloads the speech model (about 480 MB) and a temporary MongoDB.
+because it downloads the speech model (about 480 MB) and MongoDB.
 
-Records are deleted when you stop the app. To keep them, use your own MongoDB:
+Saved records stay on your computer, in `database/records`. They are not encrypted and Git ignores them. To remove them all,
+stop the app and delete that folder. To use your own MongoDB instead:
 
 ```bash
 MONGO_URL=mongodb://127.0.0.1:27017/voice_to_case ./start.sh
@@ -195,7 +196,7 @@ next.
 
 ```bash
 cd backend && ../.venv/bin/python -m pytest      # includes audio to finished record
-cd database && npm test                          # against a real temporary MongoDB
+cd database && npm test                          # against a real MongoDB with test data
 cd frontend && npm test
 ```
 
