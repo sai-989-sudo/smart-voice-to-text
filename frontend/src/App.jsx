@@ -121,7 +121,9 @@ export default function App() {
               if (recorder.recording) return recorder.stop();
               if (!mayReplace()) return;
               setLive("");
-              if (await recorder.start()) setResult(null); // kept when the microphone fails
+              if (!(await recorder.start())) return; // the record on the page stays when the microphone fails
+              setResult(null);
+              setSavedName("");
             }}
           >
             {recorder.recording ? `Stop (${clock(recorder.seconds)})` : "Start recording"}

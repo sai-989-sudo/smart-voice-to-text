@@ -7,7 +7,7 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 from drug_names import correct_medicines
-from missing import allergy_check, background, not_mentioned
+from missing import allergy_check, not_mentioned
 from nlp_pipeline import analyse
 from safety.guard import check_medicines
 from speech import SAMPLE_RATE, AudioError, load_audio, sound_problem, transcribe_audio
@@ -26,7 +26,6 @@ def build_reply(transcript, corrections, problem=None, spoken=False):
                        "message": f'Is the patient\'s name "{record["name"]}"? Names are often misheard.'})
     if asked := allergy_check(transcript, record):
         checks.append(asked)
-    record["background"] = background(transcript)
     return jsonify(transcript=transcript, insights=record, checks=checks, questions=not_mentioned(transcript, record))
 
 

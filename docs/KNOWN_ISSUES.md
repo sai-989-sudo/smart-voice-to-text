@@ -39,12 +39,12 @@ follow fixed wording, so an unusual way of saying something can still be recorde
 ## Speech (milestones 3 and 4)
 
 - On real voices about a third of the medicine names are misheard (see README.md). Parakeet replaced Whisper base on 1 January 2027.
-- On the same 91 computer recordings Parakeet gave 43 right records, 48 with at least one question, and none wrong
-  with no question at all. The question is not always about the mistake: "400" heard as "for 100" was asked about by name only.
-  Real voices are harder, and finished records have not been scored on them.
-- Three computer voices read the 20 volunteer cases, 60 recordings. 29 records were right, 15 wrong with a question, 11 had only
-  the patient's name wrong, and 5 were wrong with no question ("loose motions" heard as "lose motions"). Two mistakes found this
-  way were fixed first, so this is a trial of the kit and not a fair score.
+- On 91 recordings by computer voices, 61 records are right and 30 have at least one question (43 and 48 before the medicine name
+  list). None is wrong with no question at all. The question is not always about the mistake. Real voices are harder, and
+  finished records have not been scored on them.
+- Three computer voices read the 20 volunteer cases, 60 recordings. 37 records are right (29 before), 8 wrong with a question, 10 have only
+  the patient's name wrong, and 5 are wrong with no question ("loose motions" heard as "lose motions"). Both sets were used while
+  building, so this is a trial and not a fair score.
 - Patient names are often misheard ("Leela Nambiar" became "Lila Numbiar"). The app asks about every spoken name.
 - Listening for medicine names can make the model hear a brand that nobody said, mostly in ordinary conversation. Brands with five
   or more products, such as "Neurovin" for Nurofen, are not questioned when they were only mentioned or taken before.
@@ -75,7 +75,8 @@ The notes below are from Whisper base, the earlier speech model:
 
 ## Questions about what was not said
 
-- They look for fixed words. "He drinks a lot of water" counts as an answer about alcohol, and that question is not asked.
+- They look for fixed words, so a question can be asked although the answer was said in another way, or left out when a word was
+  used for something else. "No smoke from the kitchen" counts as an answer about tobacco.
 - "How is it known" is what the person chooses. The app cannot check that they really saw the strip.
 - The highlighting shows words that are in the record. It does not show whether they are in the right list.
 

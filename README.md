@@ -82,10 +82,11 @@ words (`python evaluation/evaluate_visits.py --days 345`, and the same with `--n
 | Words wrong | 10.2% | 10.7% |
 | Medicines heard | 53 of 75 (71%) | 59 of 75 (79%) |
 | Medicines heard that are not in the transcript | 4 | 23 |
+| Wrong medicines in the record with no question about them | 3 | 5 |
 
-**The name list has a price.** In ordinary talk it makes the model hear rare brands that nobody said, such as "quix". The app
-asked about 14 of the 23. After this result, rare brands are questioned whatever was said about them, and 5 are left without
-a question, against 3 without the list. That rule was made from these recordings, so new ones may do worse.
+**The name list has a price.** In ordinary talk it makes the model hear rare brands that nobody said, such as "quix". After this
+result, rare brands are questioned whatever was said about them, and the last row was counted with that rule. It was made from these
+recordings, so new ones may do worse.
 
 Do not compare this table with the one above. There, every "um" and every spelling, such as "ok" for "okay", counts as a
 mistake. Counted that way, 15.9% of the words in these visits are wrong.

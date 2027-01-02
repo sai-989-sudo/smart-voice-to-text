@@ -15,6 +15,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).parents[1]), str(Path(__file__).parent)]
 import speech
 from drug_names import correct_medicines
+from nlp_pipeline import analyse
 from evaluate_audio import word_errors, words
 from safety.extract import find_mentions
 from safety.lexicon import load
@@ -53,6 +54,14 @@ def hear(audio):
     return text, time.time() - start
 
 
+def not_asked_about(heard, said):
+    """Medicines in the finished record that nobody said, and that no question names."""
+    record, checks = analyse(*correct_medicines(heard))
+    asked = " ".join(f"{c.get('names')} {c.get('evidence')}" for c in checks if c["severity"] == "high").lower()
+    typed = "".join(spoken(said))
+    return [m["name"] for m in record["medications"] if "".join(spoken(m["name"])) not in typed and m["name"].lower() not in asked]
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default=speech.MODEL)
@@ -67,6 +76,7 @@ def main():
         raise SystemExit("Run ./evaluation/get_data.sh --audio first.")
     strict, strict_total = Counter(), Counter()
     unclear = work = minutes = 0
+    silent = []
     total, wrong, names, heard_names, invented, swaps, missed = Counter(), Counter(), Counter(), Counter(), Counter(), Counter(), Counter()
     for audio in files:
         role = audio.stem.split("_")[-1]
@@ -89,6 +99,7 @@ def main():
         heard_names[role] += len(got)
         missed.update(drugs - got)
         invented.update(heard_drugs - drugs)
+        silent += not_asked_about(heard, said)
         strict[role] += word_errors(words(said), words(heard))
         strict_total[role] += len(words(said))
     print(f"{args.model}{' without names' * args.no_names}, days {args.days}: {len(files) // 2} visits, {sum(total.values())} words")
@@ -101,6 +112,7 @@ def main():
     if minutes:
         print(f"  seconds of work for one minute of audio: {work / minutes:.1f}")
     print(f"  medicines heard that are not in that recording's transcript: {sum(invented.values())}", dict(invented))
+    print(f"  of the medicines in the records, nobody said these and the app does not ask about them: {len(silent)}", silent)
     print("  medicines missed:", dict(missed))
     print("  most common mishearings:")
     for (said, heard), n in swaps.most_common(10):

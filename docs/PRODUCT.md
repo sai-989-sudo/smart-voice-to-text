@@ -21,15 +21,31 @@ quoting any of them.*
 
 ## What other tools do, and what this one does about it
 
-Checked on 1 January 2027. The source was opened for each row, except where it says otherwise.
+Read on 1 January 2027. Abstracts or first pages were read, not whole papers.
 
 | What was found | What this app does | What it still cannot do |
 |---|---|---|
-| Leaving things out was the most common mistake: 18% of 356 AI notes checked by doctors, against 11.5% with something invented ([UC Davis, 2026](https://medinform.jmir.org/2026/1/e86474)) | Asks about what was not mentioned. Highlights the words that are in the record, so the rest stands out | Notice everything that matters |
-| In the same study, 14.9% of 960 notes were left entirely unedited | Blocks saving until the risky items are answered | Make a person read carefully |
-| 42 of 355 checked notes had a major mistake, and in 45% of these it began in the speech step (Norway, 2026; read in [a news summary](https://vibegraveyard.ai/story/norway-ambient-ai-scribe-major-errors-outpatient-study/), the paper itself was not open) | Warns about noise, suggests names, asks about rare brands | Hear about a third of the medicine names |
-| [Abridge](https://support.abridge.com/hc/en-us/articles/30235128433811-Verify-a-Note-With-Linked-Evidence) links each sentence of a note to the words and the sound (from a search summary of its help page) | Shows the words behind each question, and replays the whole recording | Jump to the exact second. Planned in milestone 5 |
+| Three commercial tools, the same 142 visits: 31% of 565 notes had a confirmed mistake, mostly in allergies and medicines, an invented identity, or a treatment the doctor took back ([audit, 2026](https://arxiv.org/abs/2608.31017), a preprint) | Asks about allergies, medicines and the name. Tracks what was taken back | Hear about a third of the medicine names |
+| Leaving things out was the most common mistake: 18% of 356 notes, against 11.5% with something invented. 14.9% of 960 notes were not edited at all ([UC Davis, 2026](https://medinform.jmir.org/2026/1/e86474)) | Asks about what was not mentioned. Highlights the words that are in the record. Blocks saving until risky items are answered | Notice everything, or make a person read carefully |
+| Doctors using Abridge and other tools in a large US hospital system: medicine mistakes were the largest group of safety complaints, 18.5% ([feedback study, 2025](https://arxiv.org/html/2512.04118v1), from the few who wrote) | Suggests names, and asks about rare brands and doses not sold | Know that a correct-looking medicine was misheard |
+| 100 acted medicine histories: 98% right when a camera saw the packets, 81% from sound alone ([2026](https://www.nature.com/articles/s41746-026-02494-9)) | Records whether a medicine was only told, seen in writing, or found in records | Read the packet itself. The best next idea |
+| No public test of these tools on real Indian visits exists, and each company measures itself ([2026](https://arxiv.org/abs/2609.17355)) | Publishes its scores on Indian speakers, with the failures | Hindi, Telugu and mixed speech |
 | About 10% of patients in the United States report a penicillin allergy, and less than 1% are truly allergic ([CDC](https://www.cdc.gov/antibiotic-use/hcp/clinical-signs/index.html)) | Asks what happened, and how the allergy is known | Decide whether it is a real allergy |
+
+### The products
+
+What the companies or comparison sites say. **No independent test was found that compares them on medicines.**
+
+| Product | Said to offer | This app |
+|---|---|---|
+| Abridge | Conversation to note. Each part of the note links to its words and sound | Words behind each question, and replay of the whole recording |
+| Microsoft Dragon Copilot (was Nuance DAX) | Conversation to note inside hospital systems | No hospital connection |
+| Suki, Heidi, Nabla | Conversation to note, voice commands, free or paid plans | Dictation only so far |
+| EkaScribe, Patient Square | Indian clinics, 20 or more Indian languages, draft prescriptions | English only so far |
+| Augnito | Dictation, and a separate product that listens to visits | Also dictation, and it questions what it heard |
+
+These companies are ahead on languages, conversations and hospital systems. This project is about one thing: showing what may be
+wrong. It works without internet and is free.
 
 ## Who it is for
 

@@ -81,7 +81,7 @@ fieldset.medicine legend { font-weight: 600; padding: 0 6px; }
 fieldset .link, form > .link { justify-self: start; }
 section.ask { display: grid; gap: 12px; padding: 16px; background: var(--desk); border-radius: 8px; }
 .ask h3 { margin: 0; }
-.finish { position: sticky; bottom: 0; padding: 12px 0; background: var(--paper); border-top: 1px solid var(--line); }
+.finish { padding-top: 12px; border-top: 1px solid var(--line); }
 .finish button { width: 100%; padding: 14px; }
 
 td .link { padding: 0; text-align: left; }
@@ -99,4 +99,6 @@ th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var
 @media (min-width: 761px) {
   .checking .dictation { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
 }
-@media (max-width: 760px) { main { grid-template-columns: 1fr; } }
+@media (max-width: 760px) {
+  main { grid-template-columns: 1fr; }
+}

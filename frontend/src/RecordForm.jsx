@@ -83,7 +83,7 @@ export default function RecordForm({ result, onSave, onShow }) {
   const sound = items.filter(({ check }) => check.code === "sound_problem");
   const notes = items.filter((item) => item.check.severity !== "high" && !sound.includes(item));
   const open = risky.filter((item) => !item.answer).length;
-  const unsaid = new Map(questions.filter((q) => q.field).map((q) => [q.field, q.question]));
+  const unsaid = new Set(questions.map((q) => q.field));
   const extra = questions.filter((q) => !q.field);
   const unchecked = rows.filter((r) => !r.removed && TOLD.includes(r.status) && r.source === "told").length;
 
@@ -91,6 +91,7 @@ export default function RecordForm({ result, onSave, onShow }) {
     event.preventDefault();
     if (open) return;
     const form = new FormData(event.target);
+    const hasAllergy = rows.some((r) => r.status === "allergy" && !r.removed);
     const record = {
       name: form.get("name"),
       age: form.get("age") === "" ? null : Number(form.get("age")),
@@ -101,9 +102,11 @@ export default function RecordForm({ result, onSave, onShow }) {
         source: TOLD.includes(status) ? source : null, reaction: status === "allergy" ? reaction : undefined,
       })),
       background: [
-        ...(insights.background ?? []),
-        ...items.filter(({ check, answer: given }) => check.code === "allergy_check" && !given?.text.startsWith("Allergy: "))
-          .map(({ answer: given }) => ({ topic: "Allergies", answer: given.text === "Not asked" ? null : given.text })),
+        // never beside a recorded allergy, which the person can also add by hand
+        ...items.filter(({ check }) => !hasAllergy && ["allergy_check", "no_allergy"].includes(check.code))
+          .map(({ check, answer: given }) => ({
+            topic: "Allergies", answer: check.code === "no_allergy" ? "None known" : given.text === "Not asked" ? null : given.text,
+          })),
         ...questions.map(({ topic, field }) => ({ topic, answer: form.get(field ?? `asked ${topic}`).trim() || null })),
       ],
       checks: items.map(({ check, answer: given }) => ({
@@ -188,7 +191,7 @@ export default function RecordForm({ result, onSave, onShow }) {
         <label key={field} className="wide">
           {label}
           <input name={field} defaultValue={(insights[field] ?? []).join(", ")}
-            placeholder={unsaid.has(field) ? `Not mentioned. ${unsaid.get(field)}` : undefined} />
+            placeholder={unsaid.has(field) ? "Not mentioned yet" : undefined} />
         </label>
       ))}
       <h3 className="wide">Medicines</h3>

@@ -19,7 +19,7 @@ const result = {
 
 afterEach(cleanup);
 
-async function dictate(recheck = () => []) {
+async function dictate(recheck = () => [], heading = "Check these first") {
   const saved = [];
   vi.stubGlobal("fetch", async (url, options) => {
     if (url === "/speech/transcribe") return reply(result);
@@ -30,7 +30,7 @@ async function dictate(recheck = () => []) {
   render(<App />);
   const file = new File(["x"], "a.wav", { type: "audio/wav" });
   fireEvent.change(screen.getByLabelText(/choose an audio file/i), { target: { files: [file] } });
-  await screen.findByText("Check these first");
+  await screen.findByText(heading);
   return saved;
 }
 const click = (name) => fireEvent.click(screen.getAllByRole("button", { name })[0]);
@@ -183,7 +183,7 @@ test("what was not said is asked, and is saved as an answer or as not asked", as
   click("Add allergy");
   expect(saveButton().disabled).toBe(false);
   fireEvent.change(screen.getByLabelText("What happened"), { target: { value: "rash" } });
-  expect(screen.getByPlaceholderText("Not mentioned. Any family illness?")).toBeTruthy();
+  expect(screen.getByPlaceholderText("Not mentioned yet")).toBeTruthy();
   click("Undo");
   expect(saveButton().disabled).toBe(true);
   click("Asked: none known");
@@ -237,4 +237,35 @@ test("the old record goes only when a new recording has really started", async (
   click("Start recording");
   await screen.findByRole("button", { name: /Stop/ });
   expect(screen.queryByDisplayValue("John Smith")).toBe(null);
+});
+
+test("no known allergies is shown before saving, and never beside an allergy", async () => {
+  const before = { ...result };
+  result.checks = [{ code: "no_allergy", severity: "low", message: "Saved as: no known allergies.", evidence: "no allergies" }];
+  result.insights = { ...before.insights, medications: [medicine("penicillin", "plan")] };
+  const saved = await dictate(undefined, "Also noted");
+  expect(screen.getByText(/Saved as: no known allergies/)).toBeTruthy();
+  click("Save record");
+  await screen.findByRole("cell", { name: "None known" });
+  cleanup();
+  const again = await dictate(undefined, "Also noted");
+  fireEvent.change(screen.getByLabelText("Status"), { target: { value: "allergy" } });
+  click("Save record");
+  await screen.findByText("Saved the record for John Smith.");
+  expect([saved[0].background.length, again[0].background]).toEqual([1, []]);
+  Object.assign(result, before);
+});
+
+test("the next patient starts at the first step", async () => {
+  await dictate();
+  click("Correct, keep it");
+  click("Not a medicine");
+  click("Save record");
+  await screen.findByText("Saved the record for John Smith.");
+  vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: async () => ({ getTracks: () => [] }) } });
+  vi.stubGlobal("MediaRecorder", class { start() {} });
+  click("Start recording");
+  await screen.findByRole("button", { name: /Stop/ });
+  expect(screen.queryByText("Saved the record for John Smith.")).toBe(null);
+  expect(screen.getByText("Speak").getAttribute("aria-current")).toBe("step");
 });
