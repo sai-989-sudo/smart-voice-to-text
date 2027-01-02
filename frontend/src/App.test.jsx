@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import App from "./App.jsx";
+import Facts from "./Facts.jsx";
 
 const reply = (body, status = 200) => ({ ok: status < 400, status, json: async () => body });
 const medicine = (name, status, dose = null) => ({ name, status, dose, unit: "mg", frequency: null, duration: null, contains: [] });
@@ -316,4 +317,33 @@ test("photos and last taken are saved with their medicine, and shown in the save
   expect(screen.getByText(/last taken: this morning/)).toBeTruthy();
   vi.restoreAllMocks();
   Object.assign(result, before);
+});
+
+test("facts show the label's words, and say when something is missing or not certain", async () => {
+  const facts = (sections) => ({ us_name: "acetaminophen", route: "oral", date: "2026-12-22", url: "https://dailymed.nlm.nih.gov/x", sections });
+  const answers = {
+    dolo: { name: "dolo", brand: true, unsure: false, incomplete: false, ingredients: [{ name: "paracetamol", facts: facts({ Pregnancy: "Ask.", "Serious warning": "Liver.", Warnings: "w".repeat(900), "What it is for": "Fever.", "Who must not take it": "n".repeat(900) }) }] },
+    telma: { name: "telma", brand: true, unsure: true, incomplete: true, ingredients: [{ name: "amlodipine", facts: null }, { name: "telmisartan", facts: null }] },
+    zzz: { name: "zzz", brand: false, unsure: false, incomplete: false, ingredients: [] },
+  };
+  vi.stubGlobal("fetch", async (url) => reply(answers[new URLSearchParams(url.split("?")[1]).get("name")] ?? { error: "no" }, url.includes("bad") ? 500 : 200));
+  render(<>{["dolo", "telma", "zzz", "bad"].map((name) => <Facts key={name} name={name} />)}</>);
+  click("Facts about dolo");
+  expect(await screen.findByText(/called acetaminophen in the US/)).toBeTruthy();
+  expect(screen.getByText("Fever.").closest("details").open).toBe(true);
+  const long = screen.getByText("w".repeat(900)); // whole, but closed at first
+  expect(long.closest("details").open).toBe(false);
+  expect(screen.getByText("n".repeat(900)).closest("details").open).toBe(true);
+  const card = document.querySelector(".facts").textContent; // the server sends the parts in any order
+  const order = ["Serious warning", "What it is for", "Who must not take it", "Warnings", "Pregnancy"].map((part) => card.indexOf(part));
+  expect(order).toEqual([...order].sort((a, b) => a - b));
+  expect(screen.getByText(/no separate part called: Other medicines\./)).toBeTruthy();
+  expect(screen.getByText(/taken by mouth, 22 December 2026/)).toBeTruthy();
+  click("Facts about telma");
+  expect(await screen.findByText(/This list may not be complete/)).toBeTruthy();
+  expect(screen.getByText(/No trusted information found for telmisartan/)).toBeTruthy();
+  click("Facts about zzz");
+  expect(await screen.findByText(/No trusted information found for zzz/)).toBeTruthy();
+  click("Facts about bad");
+  expect((await screen.findByRole("alert")).textContent).toBe("no");
 });

@@ -9,6 +9,7 @@ from flask_cors import CORS
 from drug_names import correct_medicines
 from missing import allergy_check, not_mentioned
 from nlp_pipeline import analyse
+from safety.facts import lookup
 from safety.guard import check_medicines
 from speech import SAMPLE_RATE, AudioError, load_audio, sound_problem, transcribe_audio
 
@@ -78,6 +79,15 @@ def check():
             isinstance(r, dict) and isinstance(r.get("name"), str) and isinstance(r.get("status"), str) for r in rows):
         return jsonify(error="Send a list of medicines, each with a name and a status."), 400
     return jsonify(checks=[issue.as_dict() for issue in check_medicines(rows)])
+
+
+@app.get("/facts")
+def facts():
+    """What a medicine is for and who must not take it, from its official label."""
+    name = request.args.get("name", "").strip()
+    if not name:
+        return jsonify(error="Send the name of a medicine."), 400
+    return jsonify(lookup(name, request.args.get("dose", "")))
 
 
 def warm_up():

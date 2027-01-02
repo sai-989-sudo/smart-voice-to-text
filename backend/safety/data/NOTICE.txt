@@ -22,3 +22,8 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+The medicine facts in facts.db are copied from US drug labels through openFDA (https://open.fda.gov), which offers them
+under CC0 1.0 unless marked otherwise. FDA does not endorse this project. openFDA says: "Do not rely on openFDA to make
+decisions regarding medical care."

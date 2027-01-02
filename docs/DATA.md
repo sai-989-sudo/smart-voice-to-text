@@ -6,6 +6,7 @@
 |---|---|---|---|
 | `backend/ner/Corona2.json` | 30 encyclopedia passages with 263 labels, used by the team to train the spaCy model | Origin to be confirmed by the team | yes |
 | [Indian Medicine Dataset](https://github.com/junioralive/Indian-Medicine-Dataset) | About 250,000 Indian medicine products | MIT | the word list built from it |
+| [openFDA drug labels](https://open.fda.gov/apis/drug/label/) | Official US labels: what a medicine is for and who must not take it | CC0, except items marked otherwise | 157 labels in `backend/safety/data/facts.db` |
 | [Eka medical speech](https://huggingface.co/datasets/ekacare/eka-medical-asr-evaluation-dataset) | Medical sentences and medicine names in English, read by doctors and students in India | MIT | no, download |
 | [BC5CDR](https://huggingface.co/datasets/bigbio/bc5cdr) | 1,500 medical abstracts with diseases and chemicals labelled by experts | Public domain, according to this copy | no, download |
 | [Symptom Ontology](https://github.com/DiseaseOntology/SymptomOntology) and [Human Disease Ontology](https://github.com/DiseaseOntology/HumanDiseaseOntology) | Names of symptoms and diseases | CC0 | the list built from them, `backend/conditions.txt` |

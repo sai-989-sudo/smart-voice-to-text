@@ -1,6 +1,10 @@
 # Design: medicine facts card
 
-Status: waiting for the owner's approval. Nothing is built.
+Status: built. No doctor or pharmacist has read the cards yet.
+
+What changed while building: 157 of the 200 ingredients have a card, not about 165. Our brand list keeps at most five mixes for a
+brand, and for Telma it leaves out plain telmisartan. Such a brand gets a list of possible ingredients and "Read the pack".
+The making and the reading of the file are both in `backend/safety/facts.py`. A part that is only a heading counts as missing.
 
 ## Why
 
@@ -43,7 +47,8 @@ There are 263 US labels for metformin alone. The rule is fixed, so it can be exp
 2. Taken by mouth, if there is such a label. Otherwise another form, and the card says which.
 3. Prescription before over-the-counter, because it says more.
 4. It must have both "what it is for" and "who must not take it". For an over-the-counter label, "do not use" counts.
-5. Of those, the newest.
+5. It is approved, or made under an official US rule. This leaves out homeopathic products.
+6. Of those, the newest.
 
 ## Ways considered
 
@@ -55,7 +60,7 @@ There are 263 US labels for metformin alone. The rule is fixed, so it can be exp
 
 ## What is built
 
-- `backend/safety/build_facts.py`: makes the file from openFDA for the 200 ingredients most common in our Indian brand list. About 165 have a US label.
+- `backend/safety/facts.py`: makes the file from openFDA for the 200 ingredients most common in our Indian brand list, and reads it.
 - `backend/safety/data/facts.db`: the file, in SQLite, a few MB. `NOTICE.txt` names the source and its CC0 terms.
 - `backend/app.py`: one new address that returns the facts for a name.
 - `frontend/src/Facts.jsx`, used by `RecordForm.jsx` and `SavedRecord.jsx`.

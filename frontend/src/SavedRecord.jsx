@@ -1,3 +1,4 @@
+import Facts from "./Facts.jsx";
 import Photos from "./Photos.jsx";
 import { LISTS, SOURCES, STATUSES } from "./RecordForm.jsx";
 
@@ -26,6 +27,7 @@ export default function SavedRecord({ patient }) {
             {m.last_taken !== undefined && `, last taken: ${m.last_taken ?? "not asked"}`}
             {m.source && <small> {SOURCES[m.source]}</small>}
             {m.photos?.length > 0 && <Photos sources={m.photos.map((id) => `/api/photos/${id}`)} name={m.name} />}
+            <Facts name={m.name} dose={m.dose} />
           </li>
         ))}
       </ul>

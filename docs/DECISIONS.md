@@ -2,6 +2,10 @@
 
 One short entry for each lasting choice. Add new ones at the top.
 
+**2027-01-02. Facts about medicines are looked up in official labels, never written by a model.** A model can invent a dose, and nobody
+can see where it came from. The labels are kept in one read-only SQLite file, so no medicine name leaves the computer. The words are
+never shortened. What is missing is called missing, never safe.
+
 **2027-01-01. Photos of medicines are kept in the database, apart from the record.** They are deleted with it, and the list of records
 stays fast. Every photo is drawn again as a smaller JPEG, which leaves out the place and time hidden in it. A photo never changes
 "How is it known" by itself: it shows that a pack exists, not that the patient takes it. So "Last taken" is asked.

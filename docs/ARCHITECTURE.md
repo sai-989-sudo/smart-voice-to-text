@@ -20,11 +20,12 @@ flowchart LR
 |---|---|
 | `frontend/src/App.jsx` | The page: record, transcript, saved records |
 | `frontend/src/RecordForm.jsx` | The form a person checks |
+| `frontend/src/Facts.jsx` | The card with facts about a medicine |
 | `frontend/src/Photos.jsx` | Medicine photos: makes them smaller and shows them |
 | `frontend/src/Transcript.jsx` | What was heard, with the words of the record highlighted |
 | `frontend/src/useRecorder.js` | The microphone. Hands over the sound every 5 seconds |
 | `frontend/src/SavedRecord.jsx` | A saved record, opened to read |
-| `backend/app.py` | Web addresses: `/transcribe`, `/listen` (while speaking), `/extract`, `/check`, `/health` |
+| `backend/app.py` | Web addresses: `/transcribe`, `/listen` (while speaking), `/extract`, `/check`, `/facts`, `/health` |
 | `backend/speech.py` | Audio to text, in pieces of up to 28 seconds |
 | `backend/missing.py` | Questions about what the dictation never mentioned |
 | `backend/drug_names.py` | Repairs misheard medicine names and reports each repair |
@@ -36,6 +37,7 @@ flowchart LR
 | `backend/safety/extract.py` | Finds each medicine with dose, frequency, duration and status |
 | `backend/safety/dictation.py` | Decides the status of a medicine in dictation without speaker tags |
 | `backend/safety/guard.py` | The checks, and `audit_note` for comparing a note with a conversation |
+| `backend/safety/facts.py` | What a medicine is for, from its official label. Also makes the file: `python -m safety.facts build` |
 | `backend/safety/teachback.py` | Compares what a patient repeats with the plan |
 | `database/app.js` | Checks and stores records, and their photos |
 

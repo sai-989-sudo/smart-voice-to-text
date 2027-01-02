@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Facts from "./Facts.jsx";
 import Photos, { PHOTOS_ALL, PHOTOS_EACH, shrink } from "./Photos.jsx";
 import { places } from "./Transcript.jsx";
 
@@ -344,6 +345,7 @@ function Medicine({ row, busy, onChange, onPhotos }) {
         )}
         {row.photoProblem && <p role="alert" className="problem">{row.photoProblem}</p>}
       </div>
+      {row.name.trim() && <Facts key={`${row.name} ${row.dose}`} name={row.name.trim()} dose={row.dose} />}
       <button type="button" className="link" onClick={() => onChange({ removed: true })}>Remove {row.name}</button>
     </fieldset>
   );
