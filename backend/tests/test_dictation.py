@@ -472,3 +472,10 @@ def test_a_number_that_sounds_like_for_or_to(text, asked):
 def test_call_off_takes_a_medicine_back():
     mentions, _ = check_conversation("Start Telma 40 mg once daily. Actually, call off on that.")
     assert [m.status for m in mentions] == ["retracted"]
+
+
+def test_a_rare_brand_is_asked_about_whatever_its_status():
+    """In ordinary talk the speech model can hear a brand that nobody said."""
+    for text in ("He took some Hypercon yesterday.", "He might take a Nipin for the pain."):
+        mentions, issues = check_conversation(text)
+        assert mentions and "rare_brand" in {i.code for i in issues}, text

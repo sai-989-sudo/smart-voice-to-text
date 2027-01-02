@@ -38,14 +38,17 @@ follow fixed wording, so an unusual way of saying something can still be recorde
 
 ## Speech (milestones 3 and 4)
 
-- On real voices about half of the medicine names are misheard (see README.md). Parakeet replaced Whisper base on 1 January 2027.
+- On real voices about a third of the medicine names are misheard (see README.md). Parakeet replaced Whisper base on 1 January 2027.
 - On the same 91 computer recordings Parakeet gave 43 right records, 48 with at least one question, and none wrong
   with no question at all. The question is not always about the mistake: "400" heard as "for 100" was asked about by name only.
   Real voices are harder, and finished records have not been scored on them.
 - Three computer voices read the 20 volunteer cases, 60 recordings. 29 records were right, 15 wrong with a question, 11 had only
   the patient's name wrong, and 5 were wrong with no question ("loose motions" heard as "lose motions"). Two mistakes found this
   way were fixed first, so this is a trial of the kit and not a fair score.
-- Nothing asks about a misheard patient name ("Leela Nambiar" became "Lila Numbiar").
+- Patient names are often misheard ("Leela Nambiar" became "Lila Numbiar"). The app asks about every spoken name.
+- Listening for medicine names can make the model hear a brand that nobody said, mostly in ordinary conversation. Brands with five
+  or more products, such as "Neurovin" for Nurofen, are not questioned when they were only mentioned or taken before.
+- The noise warning is based on 25 recordings damaged on purpose. Talking in the background was not tested.
 - The speech model often writes commas instead of full stops. Rules tested only on typed sentences can fail on that. One did:
   "Augmentin, no, scratch that, prescribed azithromycin" took back azithromycin. That wording and a few like it are fixed; others may not be.
 - The suggested names can all be wrong. In 105 short real recordings with a misheard medicine from the list, the right
@@ -66,9 +69,15 @@ The notes below are from Whisper base, the earlier speech model:
   misheard, so Whisper base was the weakest part of the app. Eleven recordings lost a medicine, an allergy or the whole case
   without a question about it. Those causes are fixed: a dose with no medicine, and a medicine named for no clear
   reason, are now asked about. The same recordings were used to fix it, so this is not a fair score.
-- A dose can be misheard ("400" as "for 100"). When the medicine is also misheard the app asks; otherwise it may not.
+- A dose can be misheard. "400" heard as "for 100" is asked about. Others may not be.
 - An allergy can be given the dose of a misheard medicine that follows it ("aspirin, 50 mg").
 - A person's name is sometimes listed as a medicine ("Reddy", "White", "Grace"). These are flagged too.
+
+## Questions about what was not said
+
+- They look for fixed words. "He drinks a lot of water" counts as an answer about alcohol, and that question is not asked.
+- "How is it known" is what the person chooses. The app cannot check that they really saw the strip.
+- The highlighting shows words that are in the record. It does not show whether they are in the right list.
 
 ## Safety layer
 

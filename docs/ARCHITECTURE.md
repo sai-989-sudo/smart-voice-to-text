@@ -20,9 +20,12 @@ flowchart LR
 |---|---|
 | `frontend/src/App.jsx` | The page: record, transcript, saved records |
 | `frontend/src/RecordForm.jsx` | The form a person checks |
+| `frontend/src/Transcript.jsx` | What was heard, with the words of the record highlighted |
+| `frontend/src/useRecorder.js` | The microphone. Hands over the sound every 5 seconds |
 | `frontend/src/SavedRecord.jsx` | A saved record, opened to read |
-| `backend/app.py` | Web addresses: `/transcribe`, `/extract`, `/health` |
+| `backend/app.py` | Web addresses: `/transcribe`, `/listen` (while speaking), `/extract`, `/check`, `/health` |
 | `backend/speech.py` | Audio to text, in pieces of up to 28 seconds |
+| `backend/missing.py` | Questions about what the dictation never mentioned |
 | `backend/drug_names.py` | Repairs misheard medicine names and reports each repair |
 | `backend/nlp_pipeline.py`, `vocabulary.py` | Text to record and checks. Person, age and symptoms are decided here |
 | `backend/symptom_status.py` | Decides if a symptom is present, not certain, denied, past or a relative's |
@@ -56,6 +59,10 @@ Medicine status: `plan`, `current`, `mentioned`, `allergy`, `negated`, `stopped`
 | `retraction_unclear` | high | "Scratch that" may be about another, unrecognised medicine |
 | `dose_conflict` | high | Two different doses were said for one medicine |
 | `dose_unit_missing` | high | A number was said after the medicine that fits no strength it is sold in |
+| `dose_unclear` | high | "Ibuprofen for 100 mg" may be 400 mg |
+| `name_check` | high | Is the patient's name right? Asked after speech only |
+| `allergy_check` | high | No allergy was mentioned |
+| `sound_problem` | low | The recording is noisy, distorted or almost silent |
 | `dose_corrected` | low | The speaker changed the dose |
 | `retracted` | low | The medicine was suggested, then taken back |
 | `unusual_strength` | low | This strength is not sold for this medicine |

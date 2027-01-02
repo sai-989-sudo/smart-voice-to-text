@@ -3,6 +3,7 @@
 It runs with sherpa-onnx, so there is no PyTorch or system FFmpeg to install. The first call downloads it
 (about 480 MB) into backend/models/. It was chosen on real voices: see evaluation/evaluate_audio.py.
 """
+import hashlib
 import ssl
 import tarfile
 import tempfile
@@ -25,6 +26,7 @@ NAME_SCORE = 1.5  # chosen on the "dev" recordings. From about 2.5 it hears medi
 
 _recognizer = None
 _lock = threading.Lock()
+_finished = {}  # text of the finished pieces of a recording that is still going on. Kept in memory only
 
 
 class AudioError(ValueError):
@@ -140,15 +142,27 @@ def split_audio(samples):
     yield samples[start:]
 
 
-def transcribe_audio(source):
-    """`source` is a file, a path, or samples from load_audio."""
+def transcribe_audio(source, unfinished=False):
+    """`source` is a file, a path, or samples from load_audio.
+
+    An unfinished recording is cut exactly as the finished one will be, and its last piece is left out because it can
+    still grow. So the text is the same as when everything is transcribed after Stop."""
     samples = source if isinstance(source, np.ndarray) else load_audio(source)
     parts = []
     with _lock:  # the recognizer is shared between requests
         recognizer = _get_recognizer()
-        for piece in split_audio(samples):
-            stream = recognizer.create_stream()
-            stream.accept_waveform(SAMPLE_RATE, piece)
-            recognizer.decode_stream(stream)
-            parts.append(stream.result.text.strip())
+        pieces = list(split_audio(samples))
+        for piece in pieces[:-1] if unfinished else pieces:
+            key = hashlib.sha256(piece.tobytes()).digest()
+            text = _finished.get(key)
+            if text is None:
+                stream = recognizer.create_stream()
+                stream.accept_waveform(SAMPLE_RATE, piece)
+                recognizer.decode_stream(stream)
+                text = stream.result.text.strip()
+            if unfinished:
+                _finished[key] = text
+            parts.append(text)
+        if not unfinished:
+            _finished.clear()
     return " ".join(p for p in parts if p)

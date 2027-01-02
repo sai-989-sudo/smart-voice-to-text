@@ -2,6 +2,19 @@
 
 One short entry for each lasting choice. Add new ones at the top.
 
+**2027-01-01. The record says how a fact is known, because the app cannot prove it.** Medicines taken now, before or stopped, and
+allergies, start as "only told". A person changes that after seeing it in writing or in records. An allergy also has room for
+what happened, because many people who say they are allergic to penicillin are not.
+
+**2027-01-01. Silence is never saved as "none".** What was not mentioned is asked. Only allergies block saving, and "not asked" is an
+allowed answer. More blocking questions would teach people to click without reading.
+
+**2027-01-01. Speech is transcribed while the person speaks.** Finished 28-second pieces are kept in memory until Stop. The text is the
+same as when everything is transcribed at the end, so the published scores still apply. The models load when the app starts.
+
+**2027-01-01. The speech model listens for 27,000 medicine names, at strength 1.5.** Chosen on recordings set aside for learning. It
+hears more medicines and also invents more, so a rare brand is questioned whatever its status. From 2.5 it invents many more.
+
 **2027-01-01. Records are kept by default, in `database/records`.** They used to be deleted when the app stopped, which a person who
 pressed Save would not expect. The app still starts its own MongoDB, so there is nothing to install. This replaces the
 temporary database of 2026-12-29.

@@ -14,6 +14,8 @@ const medication = new mongoose.Schema(
     unit: String,
     frequency: String,
     duration: String,
+    source: { type: String, enum: ["told", "seen", "records", null], default: null }, // how the person knows it
+    reaction: String, // what an allergy did
     status: { type: String, enum: STATUSES, required: [true, "Every medicine needs a status."] },
   },
   { _id: false }
@@ -47,6 +49,7 @@ const Patient = mongoose.model(
       past_symptoms: [String],
       uncertain_symptoms: [String],
       family_history: [String],
+      background: [{ _id: false, topic: String, answer: { type: String, default: null } }], // null: not asked
       medications: [medication],
       checks: [check],
       transcript: String,

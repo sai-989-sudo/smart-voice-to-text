@@ -572,7 +572,7 @@ def check_conversation(transcript: str, lex: Lexicon | None = None) -> tuple[lis
                                 m.drug, m.text))
     # same ingredient twice (e.g. Dolo + Crocin are both paracetamol)
     if dictated:
-        issues += _rare_brand_checks([m for m in mentions if m.status in ("plan", "current", "allergy")], lex)
+        issues += _rare_brand_checks([m for m in mentions if m.status not in ("retracted", "family")], lex)
         issues += _same_drug_checks([m for m in active if m.status in ("plan", "current")])
     plan_like = [m for m in active if not dictated and m.status == "plan" and (m.dose or m.frequency)]
     for i, a in enumerate(plan_like):

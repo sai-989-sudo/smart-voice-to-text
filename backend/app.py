@@ -1,13 +1,16 @@
 """Flask API: audio or text in, structured patient record out."""
 import os
+import threading
 
+import numpy as np
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 from drug_names import correct_medicines
+from missing import allergy_check, background, not_mentioned
 from nlp_pipeline import analyse
 from safety.guard import check_medicines
-from speech import AudioError, load_audio, sound_problem, transcribe_audio
+from speech import SAMPLE_RATE, AudioError, load_audio, sound_problem, transcribe_audio
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024
@@ -21,7 +24,10 @@ def build_reply(transcript, corrections, problem=None, spoken=False):
     if spoken and record["name"]:
         checks.append({"code": "name_check", "severity": "high",
                        "message": f'Is the patient\'s name "{record["name"]}"? Names are often misheard.'})
-    return jsonify(transcript=transcript, insights=record, checks=checks)
+    if asked := allergy_check(transcript, record):
+        checks.append(asked)
+    record["background"] = background(transcript)
+    return jsonify(transcript=transcript, insights=record, checks=checks, questions=not_mentioned(transcript, record))
 
 
 @app.errorhandler(413)
@@ -46,6 +52,17 @@ def transcribe():
     return build_reply(*correct_medicines(transcript), sound_problem(samples), spoken=True)
 
 
+@app.post("/listen")
+def listen():
+    """The recording so far, sent while the person still speaks. What is finished now is not waited for after Stop."""
+    if "audio" not in request.files:
+        return jsonify(error="Attach a recording in the 'audio' field."), 400
+    try:
+        return jsonify(transcript=transcribe_audio(request.files["audio"].stream, unfinished=True))
+    except AudioError as exc:
+        return jsonify(error=str(exc)), 422
+
+
 @app.post("/extract")
 def extract():
     text = (request.get_json(silent=True) or {}).get("text", "")
@@ -64,6 +81,13 @@ def check():
     return jsonify(checks=[issue.as_dict() for issue in check_medicines(rows)])
 
 
+def warm_up():
+    """Load the models at the start, so the first person does not wait for them."""
+    transcribe_audio(np.zeros(SAMPLE_RATE, dtype=np.float32))
+    analyse("John Smith is 45.")
+
+
 if __name__ == "__main__":
+    threading.Thread(target=warm_up, daemon=True).start()
     # 5001, because macOS AirPlay already uses port 5000
     app.run(port=int(os.environ.get("PORT", 5001)))

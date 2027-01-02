@@ -1,7 +1,8 @@
-import { Fragment, useEffect, useState } from "react";
-import { checkMedicines, deletePatient, listPatients, savePatient, transcribe } from "./api";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { checkMedicines, deletePatient, listPatients, listen, savePatient, transcribe } from "./api";
 import RecordForm from "./RecordForm.jsx";
 import SavedRecord from "./SavedRecord.jsx";
+import Transcript from "./Transcript.jsx";
 import useRecorder from "./useRecorder";
 
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -12,6 +13,13 @@ const medicines = (patient, status) =>
     .map((m) => [m.name, m.dose, m.unit].filter(Boolean).join(" "))
     .join(", ") || "–";
 
+const allergies = (patient) => {
+  const named = medicines(patient, "allergy");
+  return named === "–" ? patient.background?.find((b) => b.topic === "Allergies")?.answer ?? "Not asked" : named;
+};
+
+const STEPS = ["Speak", "Check", "Save"];
+
 export default function App() {
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -19,6 +27,10 @@ export default function App() {
   const [patients, setPatients] = useState([]);
   const [opened, setOpened] = useState(null);
   const [savedName, setSavedName] = useState("");
+  const [shown, setShown] = useState(""); // the words behind a question, marked in the transcript
+  const [live, setLive] = useState("");
+  const [sound, setSound] = useState(null);
+  const sending = useRef(false);
 
   const attempt = async (action) => {
     setError("");
@@ -45,15 +57,33 @@ export default function App() {
   }, [result]);
   const mayReplace = () => !result || window.confirm("The record on the page is not saved. Replace it with a new one?");
 
+  useEffect(() => () => sound && URL.revokeObjectURL?.(sound), [sound]);
+
   async function process(blob) {
     setBusy(true);
     setSavedName("");
     setResult(null);
+    setShown("");
+    setSound(URL.createObjectURL?.(blob) ?? null);
     await attempt(async () => setResult({ ...(await transcribe(blob)), key: Date.now() }));
     setBusy(false);
   }
 
-  const recorder = useRecorder(process, setError);
+  // Transcribes while the person speaks, so that little is left to do after Stop. If it fails, Stop does all of it.
+  async function follow(blob) {
+    if (sending.current) return;
+    sending.current = true;
+    try {
+      setLive((await listen(blob)).transcript);
+    } catch {
+      // the finished recording is sent anyway
+    } finally {
+      sending.current = false;
+    }
+  }
+
+  const recorder = useRecorder(process, setError, follow);
+  const step = result ? 1 : savedName ? 2 : 0;
 
   // Returns new questions about medicines the person changed. The record is saved only when there are none.
   const save = async (record, alreadyAsked) => {
@@ -63,6 +93,7 @@ export default function App() {
       if (questions.length) return;
       await savePatient(record);
       setResult(null);
+      setSound(null);
       setSavedName(record.name);
       await refresh();
     });
@@ -73,18 +104,25 @@ export default function App() {
     <>
       <header>
         <h1>Voice to Case</h1>
-        <p>Say the case aloud. Check the record. Save it.</p>
+        <ol className="steps">
+          {STEPS.map((name, i) => <li key={name} aria-current={i === step ? "step" : undefined}>{name}</li>)}
+        </ol>
       </header>
 
       {error && <p role="alert" className="error">{error}</p>}
 
-      <main>
-        <section aria-label="Dictation">
+      <main className={result ? "checking" : undefined}>
+        <section aria-label="Dictation" className="dictation">
           <h2>Dictation</h2>
           <button
             className={recorder.recording ? "record live" : "record"}
             disabled={busy}
-            onClick={() => (recorder.recording ? recorder.stop() : mayReplace() && recorder.start())}
+            onClick={() => {
+              if (recorder.recording) return recorder.stop();
+              if (!mayReplace()) return;
+              setLive("");
+              recorder.start();
+            }}
           >
             {recorder.recording ? `Stop (${clock(recorder.seconds)})` : "Start recording"}
           </button>
@@ -109,11 +147,25 @@ export default function App() {
               Use the sample
             </button>
           </div>
-          {busy && <p role="status">Transcribing…</p>}
+          {busy && <Waiting />}
+          {recorder.recording && live && <p className="transcript">{live} …</p>}
+          {!result && !busy && (
+            <div className="say">
+              <h3>What to say</h3>
+              <ul>
+                <li>Name, age, and male or female</li>
+                <li>The problem, and since when</li>
+                <li>Allergies, and medicines taken now</li>
+                <li>Past illness, and illness in the family</li>
+                <li>What you prescribe: dose, how often, how long</li>
+              </ul>
+            </div>
+          )}
           {result && (
             <>
-              <h3>Transcript</h3>
-              <p className="transcript">{result.transcript}</p>
+              <h3>What was heard</h3>
+              {sound && <audio controls src={sound} aria-label="Listen to the recording" />}
+              <Transcript text={result.transcript} insights={result.insights} shown={shown} />
             </>
           )}
         </section>
@@ -121,9 +173,9 @@ export default function App() {
         <section aria-label="Patient record">
           <h2>Patient record</h2>
           {result ? (
-            <RecordForm key={result.key} result={result} onSave={save} />
+            <RecordForm key={result.key} result={result} onSave={save} onShow={setShown} />
           ) : (
-            <p className="empty">The record appears here after a dictation.</p>
+            <p className="empty">Record a case, and it is filled in here for you to check.</p>
           )}
         </section>
       </main>
@@ -155,7 +207,7 @@ export default function App() {
                     <td>{p.gender ?? "–"}</td>
                     <td>{p.symptoms.join(", ") || "–"}</td>
                     <td>{medicines(p, "plan")}</td>
-                    <td>{medicines(p, "allergy")}</td>
+                    <td>{allergies(p)}</td>
                     <td>
                       <button
                         className="link"
@@ -183,5 +235,20 @@ export default function App() {
       </section>
       <footer>Student project. Not for real patient data or medical decisions.</footer>
     </>
+  );
+}
+
+function Waiting() {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <div className="waiting">
+      <p role="status">Writing down what was said…</p>
+      <progress aria-label="Writing down what was said" />
+      {seconds > 1 && <small>{seconds} seconds</small>}
+    </div>
   );
 }

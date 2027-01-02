@@ -171,3 +171,56 @@ test("a heard name must be confirmed or corrected, and bad sound is shown first"
   expect(saved[0].checks.map((c) => c.answer)).toEqual([undefined, "Name is correct"]);
   result.checks = before;
 });
+
+test("what was not said is asked, and is saved as an answer or as not asked", async () => {
+  const before = { ...result };
+  result.checks = [{ code: "allergy_check", severity: "high", message: "No allergy was recorded." }];
+  result.insights = { ...before.insights, medications: [medicine("fevermed", "current")], background: [], family_history: [] };
+  result.questions = [{ topic: "Since when", question: "How long?" }, { topic: "Family history", question: "Any family illness?", field: "family_history" }];
+  const saved = await dictate();
+  expect(saveButton().disabled).toBe(true);
+  fireEvent.change(screen.getByLabelText("Allergic to"), { target: { value: "penicillin" } });
+  click("Add allergy");
+  expect(saveButton().disabled).toBe(false);
+  fireEvent.change(screen.getByLabelText("What happened"), { target: { value: "rash" } });
+  expect(screen.getByPlaceholderText("Not mentioned. Any family illness?")).toBeTruthy();
+  click("Undo");
+  expect(saveButton().disabled).toBe(true);
+  click("Asked: none known");
+  fireEvent.change(screen.getByLabelText("How long?"), { target: { value: "3 days" } });
+  fireEvent.change(screen.getByLabelText("How is it known"), { target: { value: "seen" } });
+  click("Save record");
+  await screen.findByRole("cell", { name: "None known, asked" });
+  expect(saved[0].background).toEqual([
+    { topic: "Allergies", answer: "None known, asked" }, { topic: "Since when", answer: "3 days" }, { topic: "Family history", answer: null },
+  ]);
+  click("John Smith");
+  expect(screen.getByText("Not asked")).toBeTruthy();
+  expect(saved[0].medications.map((m) => [m.name, m.source])).toEqual([["fevermed", "seen"]]);
+  Object.assign(result, before, { questions: undefined });
+});
+
+test("an allergy nobody asked about is never shown as none", async () => {
+  const before = { ...result };
+  result.checks = [{ code: "allergy_check", severity: "high", message: "No allergy was recorded." }];
+  result.insights = { ...before.insights, medications: [], background: [] };
+  await dictate();
+  click("Not asked");
+  click("Save record");
+  expect(await screen.findByRole("cell", { name: "Not asked" })).toBeTruthy();
+  Object.assign(result, before);
+});
+
+test("the words behind a question are marked in the transcript", async () => {
+  const before = { ...result };
+  result.transcript = "He is allergic to penicillin. Start amoxicillin for fever, not feverish.";
+  result.checks = [{ ...before.checks[0], evidence: "allergic to penicillin / amoxicillin" }];
+  const { container } = (await dictate(), { container: document.body });
+  const marked = (kind) => [...container.querySelectorAll(`.transcript mark.${kind}`)].map((m) => m.textContent);
+  expect(marked("medicine")).toEqual(["penicillin", "amoxicillin"]);
+  expect(marked("symptom")).toEqual(["fever"]);
+  click("Show the words");
+  expect(marked("shown").join("|")).toBe("allergic to |penicillin|amoxicillin");
+  expect(container.querySelector(".transcript").textContent).toBe(result.transcript);
+  Object.assign(result, before);
+});

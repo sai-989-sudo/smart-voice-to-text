@@ -33,7 +33,7 @@ _NEW_START = re.compile(
     rf"|developed|started|gets?|feels?|only|just|still|there\s+(?:is|are)|with)\b|,\s*(?:and\s+)?(?:some|mild|severe|slight|occasional|known|{_SUBJECT})\b"
     r"|\band\s+(?:some|mild|severe|slight|occasional|now|is|was)\b", re.I)
 _NO = re.compile(
-    r"\b(?:no|nil|nor|neither|never|without|absent|den(?:y|ies|ied|ying)|negative\s+for|free\s+(?:of|from)"
+    r"\b(?:no(?!,?\s+(?:sorry|wait|scratch|cancel)\b)|nil|nor|neither|never|without|absent|den(?:y|ies|ied|ying)|negative\s+for|free\s+(?:of|from)"
     r"|(?:not|n't)(?:\s+(?:been|really|currently|actually))?\s+(?:have|having|had|got|get|getting|any|an?|complain\w*|report\w*|experienc\w+|suffer\w*|feel\w*|notic\w+|show\w*|seen|known|in|diabetic|asthmatic|hypertensive|epileptic))"
     r"(?:\s+(?:have|had|having|has))?\b|\b(?:does|do|did|has|have|had|is|was)n't\s+(?:have|had|got|been|any|a)(?:\s+(?:having|any))?\b", re.I)
 # "No improvement in his cough" says that the cough is there

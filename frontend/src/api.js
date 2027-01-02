@@ -19,6 +19,12 @@ export function transcribe(blob) {
   return send("/speech/transcribe", { method: "POST", body: form }, "speech");
 }
 
+export function listen(blob) {
+  const form = new FormData();
+  form.append("audio", blob, "recording");
+  return send("/speech/listen", { method: "POST", body: form }, "speech");
+}
+
 const json = (method, data) => ({
   method,
   headers: { "Content-Type": "application/json" },

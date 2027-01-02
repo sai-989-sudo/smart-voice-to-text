@@ -137,3 +137,8 @@ def test_status(text, want):
 def test_person(text, name, age, gender):
     record = extract_insights(text)
     assert (record["name"], record["age"], record["gender"]) == (name, age, gender)
+
+
+def test_no_sorry_corrects_a_dose_and_denies_nothing():
+    record = extract_insights("Prescribed prednisolone 20 mg no sorry 10 mg once a day he is here for review osteoarthritis of both knees")
+    assert record["symptoms"] == ["osteoarthritis"] and record["denied_symptoms"] == []

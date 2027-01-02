@@ -1,13 +1,17 @@
-import { LISTS, STATUSES } from "./RecordForm.jsx";
+import { LISTS, SOURCES, STATUSES } from "./RecordForm.jsx";
 
 // Everything that was saved, to read only
 export default function SavedRecord({ patient }) {
   const answered = patient.checks.filter((check) => check.answer);
+  const notAsked = new Set((patient.background ?? []).filter((b) => b.answer === null).map((b) => b.topic));
   return (
     <div className="opened">
       <dl>
         {Object.entries(LISTS).map(([field, label]) => (
-          <div key={field}><dt>{label}</dt><dd>{(patient[field] ?? []).join(", ") || "–"}</dd></div>
+          <div key={field}><dt>{label}</dt><dd>{(patient[field] ?? []).join(", ") || (notAsked.has(label) ? "Not asked" : "–")}</dd></div>
+        ))}
+        {(patient.background ?? []).filter(({ topic }) => !Object.values(LISTS).includes(topic)).map(({ topic, answer }) => (
+          <div key={topic}><dt>{topic}</dt><dd>{answer ?? "Not asked"}</dd></div>
         ))}
         <div><dt>Saved</dt><dd>{new Date(patient.createdAt).toLocaleString()}</dd></div>
       </dl>
@@ -17,6 +21,8 @@ export default function SavedRecord({ patient }) {
         {patient.medications.map((m, i) => (
           <li key={i}>
             {STATUSES[m.status]}: {[m.name, m.dose, m.unit, m.frequency, m.duration].filter(Boolean).join(" ")}
+            {m.reaction && `, ${m.reaction}`}
+            {m.source && <small> {SOURCES[m.source]}</small>}
           </li>
         ))}
       </ul>

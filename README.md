@@ -6,7 +6,8 @@ Say a patient's case aloud and get a structured record to check and save.
 
 A React page records speech. NVIDIA's pretrained **Parakeet** model turns it into text. A **Flask** API pulls out
 the name, age, gender, symptoms and medicines, using a custom **spaCy** model plus pattern rules. Risky medicines appear
-under **Check these first**, with the words that caused the question. After you answer them, a **Node.js** API saves the
+under **Check these first**, with the words that caused the question. The app also asks about what was never mentioned, such as
+allergies, and marks what is known only from the patient's word. After you answer, a **Node.js** API saves the
 record in **MongoDB**.
 
 ## Built with
@@ -41,12 +42,13 @@ MONGO_URL=mongodb://127.0.0.1:27017/voice_to_case ./start.sh
 
 | Step | Where | What it does |
 |---|---|---|
-| Speech to text | `backend/speech.py` | Reads any browser audio format and splits recordings over 28 seconds at quiet moments |
+| Speech to text | `backend/speech.py` | Reads any browser audio format, warns about noise, and splits recordings over 28 seconds at quiet moments. Finished pieces are transcribed while you still speak |
 | Medicine names | `backend/drug_names.py` | Fixes misspelled names ("azifromycin") and lists each fix to check. For other names it suggests up to three that sound alike, and you choose |
 | Conditions | `backend/ner/`, `backend/vocabulary.py`, `backend/conditions.txt` | Custom spaCy model, backed by everyday terms and about 20,000 names from two public lists |
 | Status of each condition | `backend/symptom_status.py` | Present, not certain, denied, past or a relative's. "If the fever comes back" is not recorded |
 | Medicines | `backend/safety/` | Finds each medicine with its dose and status: prescribed, already taken, stopped, taken back, allergy or a relative's |
 | Safety checks | `backend/safety/guard.py` | Asks about allergies, the same medicine twice, unlikely doses, unclear corrections and words that may be a misheard medicine |
+| What was not said | `backend/missing.py` | Asks about allergies, how long, other medicines, pregnancy, a child's weight and more. No answer is saved as "not asked" |
 | Storage | `database/` | Validates and saves the record |
 
 ## Results
@@ -54,42 +56,44 @@ MONGO_URL=mongodb://127.0.0.1:27017/voice_to_case ./start.sh
 ### Speech, on real voices
 
 300 recordings from 25 doctors and students in India, 53 minutes, each naming a medicine. None of these speakers was used
-to choose the model (`python evaluation/evaluate_audio.py`, and `--model sherpa-onnx-whisper-base` for the old one):
+to choose the model or its settings. `python evaluation/evaluate_audio.py` gives the last column, `--no-names` the middle
+one, and `--no-names --model sherpa-onnx-whisper-base` the first:
 
-| | Whisper base, before | Parakeet, now |
-|---|---|---|
-| Words wrong | 19.9% | 13.8% |
-| Medicine names heard | 134 of 395 (34%) | 203 of 395 (51%) |
-| After spelling repair | 134 of 395 | 204 of 395 (52%) |
-| Work for one minute of speech, on an M1 Mac | 8.0 s | 4.7 s |
+| | Whisper base | Parakeet | Parakeet, listening for medicine names |
+|---|---|---|---|
+| Words wrong | 19.9% | 13.8% | 12.6% |
+| Medicine names heard | 134 of 395 (34%) | 203 of 395 (51%) | 253 of 395 (64%) |
+| After spelling repair | 134 of 395 | 204 of 395 (52%) | 256 of 395 (65%) |
+| Work for one minute of speech, on an M1 Mac | 8.0 s | 4.7 s | 5.4 s |
 
-**What this does not show.** About half of the medicine names are still misheard, so every medicine must be checked. Many
+"Listening for medicine names" means that the speech model gets a list of about 27,000 names sold in India, and prefers one
+when the sound fits.
+
+**What this does not show.** About a third of the medicine names are still misheard, so every medicine must be checked. Many
 recordings are a single brand name, which is harder than a full sentence. This counts words, not finished records.
 
 ### Speech, on long natural visits
 
-57 acted visits from PriMock57, each with the doctor and the patient recorded apart: 114 recordings and about 85,000 words
-(`python evaluation/evaluate_visits.py`):
+32 acted visits from PriMock57, days 3 to 5, with the doctor and the patient recorded apart: 64 recordings and about 44,000
+words (`python evaluation/evaluate_visits.py --days 345`, and the same with `--no-names`):
 
-| | Doctors | Patients | Both |
-|---|---|---|---|
-| Words wrong | 9.1% | 14.0% | 11.1% |
-| Medicines heard | 61 of 74 | 46 of 68 | 107 of 142 (75%) |
+| | Without the name list | With it |
+|---|---|---|
+| Words wrong | 10.2% | 10.7% |
+| Medicines heard | 53 of 75 (71%) | 59 of 75 (79%) |
+| Medicines heard that are not in the transcript | 4 | 23 |
 
-Work for one minute of audio on an M1 Mac: 4.7 s.
+**The name list has a price.** In ordinary talk it makes the model hear rare brands that nobody said, such as "quix". The app
+asked about 14 of the 23. After this result, rare brands are questioned whatever was said about them, and 5 are left without
+a question, against 3 without the list. That rule was made from these recordings, so new ones may do worse.
 
 Do not compare this table with the one above. There, every "um" and every spelling, such as "ok" for "okay", counts as a
-mistake. Counted that way, 16.8% of the words in these visits are wrong, against 13.8% above. Medicines are matched
-differently too. The first scoring gave 13.8% and 101 of 142, before spellings and "thyroxine" for levothyroxine were treated fairly.
-
-Six medicines were heard that are not in that recording's transcript. The most common differences: the → a (22), 's → is (19), ten → 10 (14), a → the (14), yep → yeah (13), k → okay (10),
-a and e → ae (9), fit and → fitting (8), you → we (8), it's → is (8). None of them is a medicine, so a good word score can
-hide a wrong medicine: ibuprofen was missed 6 times, and lisinopril and clindamycin 3 times each.
+mistake. Counted that way, 15.9% of the words in these visits are wrong.
 
 **What this does not show.** The visits are acted, in Britain, with mostly common medicines and one speaker for each
-recording. The 142 medicines are those the app's own rules find in the typed transcript, so one the rules do not know is never
-counted as missed. In 2,173 places the typists could not make out the words, and anything heard there counts as wrong.
-Finished records were not scored.
+recording. The 75 medicines are those the app's own rules find in the typed transcript, so one the rules do not know is never
+counted as missed. In 1,056 places the typists could not make out the words, and anything heard there counts as wrong. All
+57 visits were scored once before, without the list, so the middle column is not new. Finished records were not scored.
 
 ### Finished records, from speech
 
@@ -204,8 +208,9 @@ cd frontend && npm test
 
 - It still makes serious mistakes. A patient's symptom can be filed under a relative when a relative gives the history.
   See [known issues](docs/KNOWN_ISSUES.md).
-- English only. About half of the medicine names in real recordings are misheard.
+- English only. About a third of the medicine names in real recordings are misheard.
 - Terms outside the list depend on the small spaCy model. It sometimes lists a town or a surname as a symptom.
+- It cannot prove what a patient says. It records whether a medicine was only told, seen in writing or found in records.
 - There is no login or encryption. This is a student project, not for real patient data.
 
 The two sample recordings use a synthetic voice and invented patients.

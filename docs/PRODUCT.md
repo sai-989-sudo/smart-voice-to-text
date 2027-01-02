@@ -19,6 +19,18 @@ So the unsolved part is not writing more of the note. It is **knowing when the n
 *These summaries come from a research review made in November 2026, partly from search excerpts. Read the source before
 quoting any of them.*
 
+## What other tools do, and what this one does about it
+
+Checked on 1 January 2027. The source was opened for each row, except where it says otherwise.
+
+| What was found | What this app does | What it still cannot do |
+|---|---|---|
+| Leaving things out was the most common mistake: 18% of 356 AI notes checked by doctors, against 11.5% with something invented ([UC Davis, 2026](https://medinform.jmir.org/2026/1/e86474)) | Asks about what was not mentioned. Highlights the words that are in the record, so the rest stands out | Notice everything that matters |
+| In the same study, 14.9% of 960 notes were left entirely unedited | Blocks saving until the risky items are answered | Make a person read carefully |
+| 42 of 355 checked notes had a major mistake, and in 45% of these it began in the speech step (Norway, 2026; read in [a news summary](https://vibegraveyard.ai/story/norway-ambient-ai-scribe-major-errors-outpatient-study/), the paper itself was not open) | Warns about noise, suggests names, asks about rare brands | Hear about a third of the medicine names |
+| [Abridge](https://support.abridge.com/hc/en-us/articles/30235128433811-Verify-a-Note-With-Linked-Evidence) links each sentence of a note to the words and the sound (from a search summary of its help page) | Shows the words behind each question, and replays the whole recording | Jump to the exact second. Planned in milestone 5 |
+| About 10% of patients in the United States report a penicillin allergy, and less than 1% are truly allergic ([CDC](https://www.cdc.gov/antibiotic-use/hcp/clinical-signs/index.html)) | Asks what happened, and how the allergy is known | Decide whether it is a real allergy |
+
 ## Who it is for
 
 A doctor in a small clinic, with a few minutes per patient, an ordinary laptop and unreliable internet.
@@ -57,7 +69,7 @@ The app records this correctly since milestone 2, as typed text:
 
 | Question | Measure | Today |
 |---|---|---|
-| Did it hear the medicine? | Medicine-name recall on real voices | 51%, see README |
+| Did it hear the medicine? | Medicine-name recall on real voices | 64%, see README |
 | Does it catch medicine errors? | Planted errors caught in 264 conversations | 91% to 100% by type. Now used by the app |
 | Does it cry wolf? | False warnings per record | not measured in the app |
 | Is the record right? | Fair test on new dictations, by field | see README |

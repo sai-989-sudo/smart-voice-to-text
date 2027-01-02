@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
-// Records from the microphone and hands the finished clip to onDone.
-export default function useRecorder(onDone, onError) {
+// Records from the microphone and hands the finished clip to onDone. onProgress gets the recording so far.
+export default function useRecorder(onDone, onError, onProgress) {
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const recorder = useRef(null);
@@ -20,13 +20,16 @@ export default function useRecorder(onDone, onError) {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const chunks = [];
       const media = new MediaRecorder(stream);
-      media.ondataavailable = (event) => chunks.push(event.data);
+      media.ondataavailable = (event) => {
+        chunks.push(event.data);
+        if (media.state === "recording") onProgress(new Blob(chunks, { type: media.mimeType }));
+      };
       media.onstop = () => {
         stream.getTracks().forEach((track) => track.stop());
         setRecording(false);
         onDone(new Blob(chunks, { type: media.mimeType }));
       };
-      media.start();
+      media.start(5000); // hand over the sound every 5 seconds
       recorder.current = media;
       setSeconds(0);
       setRecording(true);

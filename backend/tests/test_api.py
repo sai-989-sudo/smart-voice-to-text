@@ -1,5 +1,6 @@
 import io
 import wave
+from types import SimpleNamespace
 from pathlib import Path
 
 import numpy as np
@@ -105,3 +106,28 @@ def test_a_spoken_name_is_asked_about_and_a_typed_one_is_not(client):
     spoken = upload(client, (SAMPLES / "dictation.wav").read_bytes()).get_json()["checks"]
     typed = client.post("/extract", json={"text": "John Smith is 45."}).get_json()["checks"]
     assert "name_check" in {c["code"] for c in spoken} and "name_check" not in {c["code"] for c in typed}
+
+
+def test_a_recording_heard_while_it_grows_gives_the_same_text(monkeypatch):
+    import speech
+
+    heard = []
+
+    class Recognizer:  # names each piece by its length and sound, and counts the work
+        def create_stream(self):
+            return SimpleNamespace(accept_waveform=lambda rate, piece: heard.append(piece), result=SimpleNamespace(text=""))
+
+        def decode_stream(self, stream):
+            stream.result.text = f"{len(heard[-1])}:{heard[-1].sum():.3f}"
+
+    monkeypatch.setattr(speech, "_get_recognizer", Recognizer)
+    samples = np.random.default_rng(0).normal(0, 0.1, SAMPLE_RATE * 100).astype(np.float32)
+    whole = speech.transcribe_audio(samples)
+    pieces = len(heard)
+    heard.clear()
+    for seconds in range(5, 100, 5):
+        assert whole.startswith(speech.transcribe_audio(samples[: seconds * SAMPLE_RATE], unfinished=True))
+    assert len(heard) == pieces - 1  # each finished piece is heard once
+    heard.clear()
+    assert speech.transcribe_audio(samples) == whole
+    assert len(heard) == 1 and not speech._finished  # only the end was left, and nothing is kept
