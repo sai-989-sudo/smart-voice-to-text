@@ -39,10 +39,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--split", choices=["dev", "test"], default="test")
     parser.add_argument("--model", default=speech.MODEL)
+    parser.add_argument("--no-names", action="store_true", help="do not tell the model any medicine names")
     parser.add_argument("--limit", type=int, default=300)
     parser.add_argument("-v", action="store_true", help="show each missed medicine")
     args = parser.parse_args()
-    speech.MODEL = args.model
+    speech.MODEL, speech.LISTEN_FOR_NAMES = args.model, not args.no_names
     rows = [r for r in eka.load(args.split, audio=True) if eka.medicines(r)]
     random.Random(0).shuffle(rows)
     rows = rows[: args.limit]
@@ -59,7 +60,7 @@ def main():
         if args.v and (missed := names - found(names, fixed)):
             print(sorted(missed), "|", fixed)
     minutes = sum(r["duration"] for r in rows) / 60
-    print(f"{args.model}, {args.split}: {len(rows)} recordings, {len({r['speaker'] for r in rows})} speakers, {minutes:.0f} minutes")
+    print(f"{args.model}{' without names' * args.no_names}, {args.split}: {len(rows)} recordings, {len({r['speaker'] for r in rows})} speakers, {minutes:.0f} minutes")
     print(f"  words wrong            {errors / total:.1%}")
     print(f"  medicine names heard   {raw} of {named} ({raw / named:.0%})")
     print(f"  after spelling repair  {repaired} of {named} ({repaired / named:.0%})")

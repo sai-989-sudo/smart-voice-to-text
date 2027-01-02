@@ -43,7 +43,7 @@ def mishearings(said, heard):
 
 def hear(audio):
     """The transcript, and the seconds of work if it was made now."""
-    kept = DATA / "heard" / speech.MODEL / f"{audio.stem}.txt"
+    kept = DATA / "heard" / (speech.MODEL + "-names" * speech.LISTEN_FOR_NAMES) / f"{audio.stem}.txt"
     if kept.exists():
         return kept.read_text(), None
     start = time.time()
@@ -57,10 +57,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default=speech.MODEL)
     parser.add_argument("--visits", type=int, default=57)
+    parser.add_argument("--days", default="12345", help="12 to study mistakes, 345 for a fair score")
+    parser.add_argument("--no-names", action="store_true", help="do not tell the model any medicine names")
     args = parser.parse_args()
-    speech.MODEL = args.model
+    speech.MODEL, speech.LISTEN_FOR_NAMES = args.model, not args.no_names
     root, lexicon = DATA / "primock57", load()
-    files = sorted((root / "audio").glob("*.wav"))[: args.visits * 2]
+    files = sorted((root / "audio").glob(f"day[{args.days}]_*.wav"))[: args.visits * 2]
     if not files or files[0].stat().st_size < 1000:
         raise SystemExit("Run ./evaluation/get_data.sh --audio first.")
     strict, strict_total = Counter(), Counter()
@@ -89,7 +91,7 @@ def main():
         invented.update(heard_drugs - drugs)
         strict[role] += word_errors(words(said), words(heard))
         strict_total[role] += len(words(said))
-    print(f"{args.model}: {len(files) // 2} visits, {sum(total.values())} words")
+    print(f"{args.model}{' without names' * args.no_names}, days {args.days}: {len(files) // 2} visits, {sum(total.values())} words")
     for role in total:
         print(f"  {role:8} words wrong {wrong[role] / total[role]:.1%}   medicines heard {heard_names[role]} of {names[role]}")
     print(f"  both     words wrong {sum(wrong.values()) / sum(total.values()):.1%}   medicines heard "

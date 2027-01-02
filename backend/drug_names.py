@@ -53,6 +53,11 @@ def _sold():
     return names, [sound_key(n) for n in names], usual
 
 
+def listed_names():
+    """The names the speech model is told to listen for."""
+    return _sold()[0]
+
+
 def close_medicines(heard, limit=3):
     """Medicines that sound like what was heard, closest first. Only suggestions: on real voices the closest one
     was often wrong, so the person chooses."""

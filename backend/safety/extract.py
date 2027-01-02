@@ -75,7 +75,7 @@ CURRENT_PHRASES = ["i take", "i'm taking", "i am taking", "i'm on", "i am on", "
                    "i use", "i have been taking"]
 STOP_PHRASES = ["stop", "stopping", "discontinue", "hold the", "hold your", "come off", "get off", "avoid",
                 "stay away from", "steer clear of", "no more", "cut out"]
-STRONG_RETRACT = ["scratch that", "let's not", "let us not", "hold off", "never mind", "nevermind",
+STRONG_RETRACT = ["scratch that", "let's not", "let us not", "hold off", "call off", "never mind", "nevermind",
                   "forget the", "forget about the", "cancel the", "cancel that", "don't start", "do not start",
                   "let's hold", "rather not", "i take that back", "not going to start", "won't start",
                   "don't take", "do not take", "not that one", "strike that", "ignore that", "remove that"]

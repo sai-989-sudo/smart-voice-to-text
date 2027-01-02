@@ -153,3 +153,21 @@ test("a double click opens one microphone", async () => {
   await screen.findByRole("button", { name: /Stop/ });
   expect(getUserMedia).toHaveBeenCalledTimes(1);
 });
+
+test("a heard name must be confirmed or corrected, and bad sound is shown first", async () => {
+  const before = result.checks;
+  result.checks = [{ code: "sound_problem", severity: "low", message: "There is a lot of background noise." },
+    { code: "name_check", severity: "high", message: 'Is the patient\'s name "John Smith"?' }];
+  const saved = await dictate();
+  expect(screen.getByText("There is a lot of background noise.")).toBeTruthy();
+  expect(saveButton().disabled).toBe(true);
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Jon Smyth" } });
+  expect(screen.getByText(/Changed to Jon Smyth/)).toBeTruthy();
+  click("Undo");
+  expect(saveButton().disabled).toBe(true);
+  click("Name is correct");
+  click("Save record");
+  await screen.findByText("Saved the record for John Smith.");
+  expect(saved[0].checks.map((c) => c.answer)).toEqual([undefined, "Name is correct"]);
+  result.checks = before;
+});

@@ -1,7 +1,7 @@
 flask>=3.0
 flask-cors>=5.0
 spacy>=3.8.5,<3.9
-sherpa-onnx>=1.10
+sherpa-onnx>=2.0.4
 av>=12
 certifi>=2024.2.2
 numpy>=1.26

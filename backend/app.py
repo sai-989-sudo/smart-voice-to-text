@@ -7,15 +7,20 @@ from flask_cors import CORS
 from drug_names import correct_medicines
 from nlp_pipeline import analyse
 from safety.guard import check_medicines
-from speech import AudioError, transcribe_audio
+from speech import AudioError, load_audio, sound_problem, transcribe_audio
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024
 CORS(app, origins=[r"http://localhost:\d+", r"http://127\.0\.0\.1:\d+"])
 
 
-def build_reply(transcript, corrections):
+def build_reply(transcript, corrections, problem=None, spoken=False):
     record, checks = analyse(transcript, corrections)
+    if problem:
+        checks.insert(0, {"code": "sound_problem", "severity": "low", "message": problem})
+    if spoken and record["name"]:
+        checks.append({"code": "name_check", "severity": "high",
+                       "message": f'Is the patient\'s name "{record["name"]}"? Names are often misheard.'})
     return jsonify(transcript=transcript, insights=record, checks=checks)
 
 
@@ -34,10 +39,11 @@ def transcribe():
     if "audio" not in request.files:
         return jsonify(error="Attach a recording in the 'audio' field."), 400
     try:
-        transcript = transcribe_audio(request.files["audio"].stream)
+        samples = load_audio(request.files["audio"].stream)
+        transcript = transcribe_audio(samples)
     except AudioError as exc:
         return jsonify(error=str(exc)), 422
-    return build_reply(*correct_medicines(transcript))
+    return build_reply(*correct_medicines(transcript), sound_problem(samples), spoken=True)
 
 
 @app.post("/extract")

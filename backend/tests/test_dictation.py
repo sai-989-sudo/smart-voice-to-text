@@ -456,3 +456,19 @@ def test_count_or_strength_is_asked(text):  # two tablets of 50 mg, or 250 mg?
 def test_taking_back_in_one_breath(text, want):
     from safety import analyse_visit
     assert {m["drug"].rstrip("0123456789. "): m["status"] for m in analyse_visit(text)["medications"]} == want
+
+
+@pytest.mark.parametrize("text, asked", [
+    ("Prescribed ibuprofen for 100 mg three times a day.", True),  # "four hundred"
+    ("Prescribed azithromycin to 150 mg once a day.", True),  # "two fifty"
+    ("Increase metformin to 1000 mg twice a day.", False),
+    ("Prescribed ibuprofen for 5 days.", False),
+    ("Prescribed ibuprofen 400 mg for pain.", False),
+])
+def test_a_number_that_sounds_like_for_or_to(text, asked):
+    assert ("dose_unclear" in {i.code for i in check_conversation(text)[1]}) == asked
+
+
+def test_call_off_takes_a_medicine_back():
+    mentions, _ = check_conversation("Start Telma 40 mg once daily. Actually, call off on that.")
+    assert [m.status for m in mentions] == ["retracted"]

@@ -398,6 +398,24 @@ def _several_doses(text: str, mentions: list[Mention], missed: list) -> list[Iss
     return issues
 
 
+_SOUNDS_LIKE_A_NUMBER = re.compile(r"\s+(for|to|too)\s+(\d[\d.,]*\s*(?:mg|mcg|milligrams?|micrograms?))\b", re.I)
+_DOSE_CHANGE = re.compile(r"\b(?:increas\w*|decreas\w*|reduc\w*|rais\w*|lower\w*|chang\w*|titrat\w*|adjust\w*|switch\w*|bring\w*|up|down|from|step\w*|taper\w*)\b", re.I)
+
+
+def _misheard_numbers(text: str, mentions: list[Mention]) -> list[Issue]:
+    """"ibuprofen for 100 mg": "four hundred" sounds the same. "Increase it to 100 mg" is fine."""
+    issues = []
+    for m in mentions:
+        hit = _SOUNDS_LIKE_A_NUMBER.match(text, m.end)
+        first = next(s for s, e in _sentences(text) if m.start < e)
+        if not hit or m.status not in ("plan", "current", "mentioned") or hit.group(1).lower() != "for" and _DOSE_CHANGE.search(text[first:m.start]):
+            continue
+        number = "4" if hit.group(1).lower() == "for" else "2"
+        issues.append(Issue("dose_unclear", "high", f'"{hit.group().strip()}" may be a misheard dose that starts with {number}. '
+                            f"Check the dose of {m.text}.", m.drug, text[m.start:hit.end()], [spoken_name(m)]))
+    return issues
+
+
 _NEW_ORDER = re.compile(r"\b(?:start|prescribe|give|add|put|try)\b", re.I)
 
 
@@ -515,7 +533,7 @@ def check_conversation(transcript: str, lex: Lexicon | None = None) -> tuple[lis
         unsure, taken_back = _unsure_retractions(transcript, mentions, missed)
         issues += unsure + _loose_allergies(transcript, mentions)
         asked = {n for i in unsure for n in i.names}
-        issues += [i for i in _unsettled_changes(transcript, mentions) + _several_doses(transcript, mentions, missed)
+        issues += [i for i in _unsettled_changes(transcript, mentions) + _misheard_numbers(transcript, mentions) + _several_doses(transcript, mentions, missed)
                    if not asked & set(i.names)]
         issues += _unclear_status(mentions, issues)
     active = active_plan(mentions)

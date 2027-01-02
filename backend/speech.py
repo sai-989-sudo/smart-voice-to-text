@@ -20,6 +20,8 @@ MAX_SECONDS = 28  # short pieces keep memory low, and Whisper reads at most 30 s
 MODEL = "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8"  # evaluation/evaluate_audio.py --model compares others
 MODEL_URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/"
 MODELS = Path(__file__).parent / "models"
+LISTEN_FOR_NAMES = True  # False: the model is not told any medicine names (evaluation only)
+NAME_SCORE = 1.5  # chosen on the "dev" recordings. From about 2.5 it hears medicines that nobody said
 
 _recognizer = None
 _lock = threading.Lock()
@@ -53,6 +55,16 @@ def ensure_model():
             archive.extractall(MODELS, filter="data")
 
 
+def _name_options():
+    """Settings that make the model prefer medicine names when the sound fits."""
+    from drug_names import listed_names
+
+    file = MODELS / "medicine_names.txt"
+    file.write_text("".join(f"{name}\n{name.capitalize()}\n" for name in listed_names()))
+    return dict(decoding_method="modified_beam_search", max_active_paths=8, hotwords_file=str(file),
+                hotwords_score=NAME_SCORE, modeling_unit="bpe", bpe_vocab=str(MODELS / MODEL / "bpe.vocab"))
+
+
 def _get_recognizer():
     global _recognizer
     if _recognizer is None:
@@ -74,6 +86,7 @@ def _get_recognizer():
             _recognizer = sherpa_onnx.OfflineRecognizer.from_transducer(
                 encoder=file("encoder*.onnx"), decoder=file("decoder*.onnx"), joiner=file("joiner*.onnx"),
                 tokens=file("tokens.txt"), model_type="nemo_transducer", num_threads=2,
+                **(_name_options() if LISTEN_FOR_NAMES else {}),
             )
     return _recognizer
 
@@ -97,6 +110,21 @@ def load_audio(source):
     return samples.astype(np.float32)
 
 
+def sound_problem(samples):
+    """Why this recording may be misheard, or None. Limits come from damaging real recordings on purpose: hiss 20 dB
+    below the voice or heavy distortion cost many medicine names, a quiet voice almost none until it is nearly silent."""
+    frames = samples[: len(samples) // 400 * 400].reshape(-1, 400)
+    loudness = np.sqrt((frames**2).mean(axis=1))
+    quiet, loud = np.percentile(loudness, [10, 95])
+    if loud < 0.001:
+        return "The recording is almost silent. Move closer to the microphone and record again."
+    if (np.abs(samples) >= 0.985 * np.abs(samples).max()).mean() > 0.1:
+        return "The recording is distorted because it is too loud. Move away from the microphone and record again."
+    if 20 * np.log10(loud / max(quiet, 1e-6)) < 20:
+        return "There is a lot of background noise, so medicines may be misheard. Record again in a quieter place if you can."
+    return None
+
+
 def split_audio(samples):
     """Cut long recordings at the quietest moment before each 28-second limit."""
     limit, window = MAX_SECONDS * SAMPLE_RATE, SAMPLE_RATE // 5
@@ -113,7 +141,8 @@ def split_audio(samples):
 
 
 def transcribe_audio(source):
-    samples = load_audio(source)
+    """`source` is a file, a path, or samples from load_audio."""
+    samples = source if isinstance(source, np.ndarray) else load_audio(source)
     parts = []
     with _lock:  # the recognizer is shared between requests
         recognizer = _get_recognizer()

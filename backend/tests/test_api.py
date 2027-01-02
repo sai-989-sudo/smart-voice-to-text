@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from app import app
-from speech import MODEL, MODELS, SAMPLE_RATE, split_audio
+from speech import MODEL, MODELS, SAMPLE_RATE, sound_problem, split_audio
 
 SAMPLES = Path(__file__).parents[2] / "samples"
 needs_model = pytest.mark.skipif(
@@ -87,3 +87,21 @@ def test_recording_longer_than_one_piece(client):
     r = upload(client, (SAMPLES / "long_visit.wav").read_bytes()).json["insights"]
     assert "nausea" in r["symptoms"] and r["denied_symptoms"] == ["fever", "vomiting"]
     assert [(m["name"], m["status"]) for m in r["medications"]] == [("penicillin", "allergy"), ("ondansetron", "plan")]
+
+
+def test_bad_sound_is_noticed():
+    time = np.arange(SAMPLE_RATE * 4) / SAMPLE_RATE
+    voice = (0.2 * np.sin(2 * np.pi * 200 * time) * (np.sin(2 * np.pi * time) > 0)).astype(np.float32)  # speech has pauses
+    noise = np.random.default_rng(0).normal(0, 0.03, len(voice))
+    assert sound_problem(voice) is None
+    assert sound_problem(voice * 0.05) is None
+    assert "silent" in sound_problem(voice * 0.002)
+    assert "noise" in sound_problem(voice + noise)
+    assert "distorted" in sound_problem(np.clip(voice * 20, -1, 1))
+
+
+@needs_model
+def test_a_spoken_name_is_asked_about_and_a_typed_one_is_not(client):
+    spoken = upload(client, (SAMPLES / "dictation.wav").read_bytes()).get_json()["checks"]
+    typed = client.post("/extract", json={"text": "John Smith is 45."}).get_json()["checks"]
+    assert "name_check" in {c["code"] for c in spoken} and "name_check" not in {c["code"] for c in typed}

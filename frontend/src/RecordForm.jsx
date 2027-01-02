@@ -33,6 +33,7 @@ export default function RecordForm({ result, onSave }) {
   const [checks, setChecks] = useState(result.checks);
   const [saving, setSaving] = useState(false);
   const [answers, setAnswers] = useState({});
+  const [name, setName] = useState(insights.name ?? "");
   // `said` keeps the first name, so a question still finds its medicine after the name is edited
   const [rows, setRows] = useState(() =>
     insights.medications.map((m, id) => ({ ...m, id, said: m.name, removed: false })));
@@ -51,6 +52,9 @@ export default function RecordForm({ result, onSave }) {
   };
   // An answer is given with a button, or by removing the medicine that the question is about
   const answerTo = (check, index) => {
+    if (check.code === "name_check" && name.trim() && name.trim() !== insights.name) {
+      return { text: `Changed to ${name.trim()}`, undo: () => setName(insights.name) };
+    }
     const gone = (check.names ?? []).map(rowFor).find((r) => r?.removed);
     if (gone) return { text: `Removed ${gone.said}`, undo: () => change(gone.id, { removed: false }) };
     const given = answers[index];
@@ -66,7 +70,8 @@ export default function RecordForm({ result, onSave }) {
 
   const items = checks.map((check, index) => ({ check, index, answer: answerTo(check, index) }));
   const risky = items.filter(({ check }) => check.severity === "high");
-  const notes = items.filter(({ check }) => check.severity !== "high");
+  const sound = items.filter(({ check }) => check.code === "sound_problem");
+  const notes = items.filter((item) => item.check.severity !== "high" && !sound.includes(item));
   const open = risky.filter((item) => !item.answer).length;
 
   async function submit(event) {
@@ -99,6 +104,7 @@ export default function RecordForm({ result, onSave }) {
     <form onSubmit={submit}>
       {items.length > 0 && (
         <section className="check wide" aria-label="Check these first">
+          {sound.map(({ check, index }) => <p key={index}><strong>{check.message}</strong></p>)}
           {risky.length > 0 && <h3>Check these first</h3>}
           <ul>
             {risky.map(({ check, index, answer: given }) => (
@@ -108,6 +114,11 @@ export default function RecordForm({ result, onSave }) {
                   <p className="answer">
                     {given.text} <button type="button" className="link" onClick={given.undo}>Undo</button>
                   </p>
+                ) : check.code === "name_check" ? (
+                  <div className="choices">
+                    <button type="button" onClick={() => answer(index, { text: "Name is correct" })}>Name is correct</button>
+                    <span>or correct it in the Name field below.</span>
+                  </div>
                 ) : check.names ? (
                   <div className="choices">
                     <button type="button" onClick={() => answer(index, { text: "Correct, kept" })}>Correct, keep it</button>
@@ -136,7 +147,7 @@ export default function RecordForm({ result, onSave }) {
       )}
       <label className="wide">
         Name
-        <input name="name" required defaultValue={insights.name ?? ""} />
+        <input name="name" required value={name} onChange={(e) => setName(e.target.value)} />
       </label>
       <label>
         Age
