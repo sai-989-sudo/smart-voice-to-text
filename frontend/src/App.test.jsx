@@ -224,3 +224,17 @@ test("the words behind a question are marked in the transcript", async () => {
   expect(container.querySelector(".transcript").textContent).toBe(result.transcript);
   Object.assign(result, before);
 });
+
+test("the old record goes only when a new recording has really started", async () => {
+  await dictate();
+  vi.stubGlobal("confirm", () => true);
+  const getUserMedia = vi.fn().mockRejectedValueOnce(new Error("no microphone")).mockResolvedValue({ getTracks: () => [] });
+  vi.stubGlobal("navigator", { mediaDevices: { getUserMedia } });
+  vi.stubGlobal("MediaRecorder", class { start() {} });
+  click("Start recording");
+  await screen.findByText(/microphone could not be used/);
+  expect(screen.getByDisplayValue("John Smith")).toBeTruthy();
+  click("Start recording");
+  await screen.findByRole("button", { name: /Stop/ });
+  expect(screen.queryByDisplayValue("John Smith")).toBe(null);
+});

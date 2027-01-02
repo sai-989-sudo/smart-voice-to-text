@@ -117,11 +117,11 @@ export default function App() {
           <button
             className={recorder.recording ? "record live" : "record"}
             disabled={busy}
-            onClick={() => {
+            onClick={async () => {
               if (recorder.recording) return recorder.stop();
               if (!mayReplace()) return;
               setLive("");
-              recorder.start();
+              if (await recorder.start()) setResult(null); // kept when the microphone fails
             }}
           >
             {recorder.recording ? `Stop (${clock(recorder.seconds)})` : "Start recording"}

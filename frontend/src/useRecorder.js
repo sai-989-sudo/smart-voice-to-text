@@ -33,6 +33,7 @@ export default function useRecorder(onDone, onError, onProgress) {
       recorder.current = media;
       setSeconds(0);
       setRecording(true);
+      return true;
     } catch {
       onError("The microphone could not be used. Allow access in your browser, or choose a file.");
     } finally {
